@@ -1,4 +1,4 @@
-// Die feste Palette mit 16 Farben. main.js reicht sie als --c-<name> ans CSS weiter.
+// Die feste Palette mit 16 Farben. Im CSS stehen dieselben als --c-<name>, ganz oben in css/style.css (Test).
 export const PALETTE = {
   black: '#07060f',
   night: '#110e24',

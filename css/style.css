@@ -1,4 +1,25 @@
-/* Farben kommen als --c-<name> aus src/ui/palette.js */
+/* Dieselben Farben wie in src/ui/palette.js (Test). Sie stehen hier fest, damit sie schon vor dem Skript gelten. */
+:root {
+  --c-black: #07060f;
+  --c-night: #110e24;
+  --c-dusk: #1e1940;
+  --c-haze: #3a3170;
+  --c-steel: #6f68a8;
+  --c-mist: #b4b0dc;
+  --c-white: #f6f4ff;
+  --c-pink: #ff4fa3;
+  --c-red: #ff4d4d;
+  --c-orange: #ff9a3d;
+  --c-yellow: #ffe14d;
+  --c-green: #4dff88;
+  --c-cyan: #3fe0e8;
+  --c-blue: #4d7dff;
+  --c-violet: #a866ff;
+  --c-wine: #6b1f52;
+}
+/* Texte und Bilder kommen erst mit dem Skript, bis dahin bleibt die Seite schwarz */
+:root:not(.ready) body > * { visibility: hidden; }
+
 @font-face {
   font-family: "Pixelify Sans";
   src: url("../assets/fonts/PixelifySans.ttf") format("truetype");
@@ -29,8 +50,8 @@ html, body {
 }
 
 body {
-  background: var(--c-black, #07060f);
-  color: var(--c-white, #f6f4ff);
+  background: var(--c-black);
+  color: var(--c-white);
   font: 16px/1.25 "Pixelify Sans", ui-monospace, Consolas, monospace;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;

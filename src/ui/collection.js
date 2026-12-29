@@ -112,7 +112,6 @@ window.addEventListener('resize', markMore);
 export function drawCollection() {
   const { ids } = GROUPS[shown];
   picked[shown] ??= ids[0];
-  $('collection-count').textContent = t('tasksDone', { n: progress.done.length, total: Object.keys(TASKS).length });
   $('collection-tabs').replaceChildren(...Object.keys(GROUPS).map(tab));
   $('collection').dataset.kind = shown;
   $('collection').dataset.demo = GROUPS[shown].wide ? 'wide' : 'side';

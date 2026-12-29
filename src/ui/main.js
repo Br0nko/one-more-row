@@ -20,7 +20,6 @@ import { logRun } from './log.js';
 import { bindMenuKeys, forgetPlace } from './menukeys.js';
 import { moduleEntries } from './modules.js';
 import { createMusic } from './music.js';
-import { PALETTE } from './palette.js';
 import { runOptions, trackProgress } from './progress.js';
 import { drawNewRun } from './new-run.js';
 import { createRenderer } from './renderer.js';
@@ -41,9 +40,6 @@ const LOOT_DELAY = 350; // ms, in denen ein Tipp noch keine Beute nimmt
 const END_DELAY = 700; // ms, damit man den letzten Stein noch sieht
 
 const $ = (id) => document.getElementById(id);
-for (const [name, value] of Object.entries(PALETTE)) {
-  document.documentElement.style.setProperty(`--c-${name}`, value);
-}
 
 const renderer = createRenderer({
   field: $('field'), cabinet: $('cabinet'), board: $('board'),
@@ -485,5 +481,6 @@ for (const el of [$('field'), $('next-canvas').parentElement]) sizes.observe(el)
 window.addEventListener('resize', director.refresh); // auch bei geänderter Pixeldichte
 document.fonts.ready.then(director.refresh);
 
+document.documentElement.classList.add('ready'); // vor dem ersten Bildschirm, Unsichtbares bekommt keinen Fokus
 updateTexts();
 updateOptions();

@@ -398,7 +398,6 @@ export default {
   'mode.night.text': 'Alle Ziele +25 %',
   runWonFullText: 'Acht Etappen geschafft. Die Spielhalle schläft wieder.',
   collection: 'Sammlung',
-  tasksDone: '{n}/{total} Aufgaben',
   locked: 'Gesperrt',
   unlocked: 'Neu ab dem nächsten Run',
   'group.abilities': 'Fähigkeiten',

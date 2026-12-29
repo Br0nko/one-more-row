@@ -398,7 +398,6 @@ export default {
   'mode.night.text': 'All targets +25%',
   runWonFullText: 'Eight stages cleared. The arcade sleeps again.',
   collection: 'Collection',
-  tasksDone: '{n}/{total} Tasks',
   locked: 'Locked',
   unlocked: 'New from the next run',
   'group.abilities': 'Abilities',
