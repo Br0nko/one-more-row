@@ -7,7 +7,7 @@ import {
 } from '../src/core/unlocks.js';
 import { appendLine } from '../src/ui/log.js';
 import {
-  choose, importCode, progress, progressCode, resetProgress, runOptions, tasksFromLog,
+  choose, importCode, progress, progressCode, readDone, resetProgress, runOptions, tasksFromLog,
 } from '../src/ui/progress.js';
 import de from '../src/lang/de.js';
 import { boardFrom, times } from './helpers.js';
@@ -63,6 +63,27 @@ test('Aufgaben am Rundenende: Etappe 2, schlankes Deck, knapper Sieg, erster Run
   assert.deepEqual(newlyDone([], win(started(), 20)), ['closeWin']); // 3 übrig
   assert.deepEqual(newlyDone([], win(started(), 19)), []);
   assert.deepEqual(newlyDone(['stage2'], win(started({ stage: 2, round: 2 }), 8)), ['firstWin']);
+});
+
+test('Die Nachtschicht gibt es erst nach einem gewonnenen Vollen Run', () => {
+  const full = (stage) => startRound({ ...createRun({ seed: 1, mode: 'full' }), stage, round: 2 });
+  assert.deepEqual(newlyDone(['stage2'], win(full(7), 8)), ['firstWin', 'fullWin']);
+  assert.deepEqual(newlyDone(['stage2'], win(full(2), 8)), []);
+  assert.deepEqual([taskFor('modes', 'full'), taskFor('modes', 'night')], ['firstWin', 'fullWin']);
+  resetProgress();
+  importCode(encodeProgress(['firstWin']));
+  choose({ mode: 'full', night: true });
+  assert.deepEqual([runOptions().mode, runOptions().night], ['full', false]);
+  importCode(encodeProgress(['fullWin']));
+  assert.equal(runOptions().night, true);
+  resetProgress();
+});
+
+test('Neue Aufgaben belegt einmalig das Protokoll, nach dem Zurücksetzen nicht mehr', () => {
+  const runs = appendLine([], 1, '8-3 fuse: won full 7000/6400, stones 9, combo 3, coins 3', 'won');
+  assert.deepEqual(readDone({ done: ['combo3', 'firstWin'] }, runs), ['combo3', 'firstWin', 'fullWin']);
+  assert.deepEqual(readDone({ done: [], tasks: ALL.length }, runs), []);
+  assert.deepEqual(readDone({ done: ['firstWin'] }, appendLine([], 1, '3-3 toll: won 1/1, stones 9, combo 0, coins 3', 'won')), ['firstWin']);
 });
 
 test('Aufgaben im Shop: 12 Münzen, Splitter oder Haken', () => {

@@ -19,6 +19,7 @@ export function tasksFromLog(runs) {
     stage2: some(/^(\d)-/, (n) => n >= 2) || some(/^1-3 .*: won ()/, () => true),
     combo3: some(/combo (\d+)/, (n) => n >= 3),
     firstWin: runs.some((r) => r.end === 'won'),
+    fullWin: runs.some((r) => r.end === 'won' && r.lines.some((line) => line.includes(': won full '))),
     coins12: some(/coins (\d+)$/, (n) => n >= 12),
     closeWin: some(/: won .*stones (\d+)/, (n) => n >= 21),
     smallShape: some(/^shop stone (?:splinter|corner)()/, () => true),
@@ -26,13 +27,22 @@ export function tasksFromLog(runs) {
   return Object.keys(TASKS).filter((id) => proofs[id]);
 }
 
+const OLD_TASKS = 17; // so viele gab es, bevor der Stand ihre Anzahl mitspeicherte
+
+/** Gespeicherte Aufgaben. Für seither neue zählt einmalig, was das Protokoll belegt. */
+export function readDone(stored, runs) {
+  const ids = Object.keys(TASKS);
+  const proven = tasksFromLog(runs);
+  if (!Array.isArray(stored?.done)) return proven;
+  const fresh = ids.slice(stored.tasks ?? OLD_TASKS);
+  return ids.filter((id) => stored.done.includes(id) || (fresh.includes(id) && proven.includes(id)));
+}
+
 function load() {
   let stored = null;
   try { stored = JSON.parse(localStorage.getItem(KEY)); } catch { /* Unlesbares zählt als leer */ }
-  const done = Array.isArray(stored?.done)
-    ? Object.keys(TASKS).filter((id) => stored.done.includes(id))
-    : tasksFromLog(readLog());
-  return { done, mode: Object.hasOwn(MODES, stored?.mode ?? '') ? stored.mode : 'short', ...extras((id) => stored?.[id] === true) };
+  const done = readDone(stored, readLog());
+  return { done, tasks: Object.keys(TASKS).length, mode: Object.hasOwn(MODES, stored?.mode ?? '') ? stored.mode : 'short', ...extras((id) => stored?.[id] === true) };
 }
 
 /** Nur über die Funktionen unten ändern. */

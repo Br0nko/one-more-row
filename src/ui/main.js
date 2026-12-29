@@ -169,6 +169,7 @@ function drawStart() {
 function drawOptions() {
   for (const btn of document.querySelectorAll('[data-tab]')) btn.setAttribute('aria-pressed', btn.dataset.tab === tab);
   for (const panel of document.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== tab;
+  $('options-version').textContent = t('version', { n: document.querySelector('meta[name="version"]').content });
   drawKeys();
   drawBackup();
 }

@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#07060f">
+  <meta name="version" content="1.0.6">
   <title>One More Row</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%2307060f' d='M0 0h8v8H0z'/><path fill='%23ff4fa3' d='M1 5h6v2H1z'/><path fill='%233fe0e8' d='M1 2h2v2H1z'/></svg>">
   <link rel="preload" href="assets/fonts/PixelifySans.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=048af2f6">
+  <link rel="stylesheet" href="css/style.css?v=dabf3a48">
   <!-- Versionsnummern: node tools/version.mjs -->
   <script type="importmap">
   { "imports": {
@@ -25,9 +26,9 @@
     "./src/core/run.js": "./src/core/run.js?v=72439b79",
     "./src/core/scoring.js": "./src/core/scoring.js?v=a3533d1d",
     "./src/core/shop.js": "./src/core/shop.js?v=ddaa5500",
-    "./src/core/unlocks.js": "./src/core/unlocks.js?v=0df78247",
-    "./src/lang/de.js": "./src/lang/de.js?v=92ded959",
-    "./src/lang/en.js": "./src/lang/en.js?v=84ce646d",
+    "./src/core/unlocks.js": "./src/core/unlocks.js?v=3a011610",
+    "./src/lang/de.js": "./src/lang/de.js?v=2eaccb27",
+    "./src/lang/en.js": "./src/lang/en.js?v=0e704fc9",
     "./src/ui/audio.js": "./src/ui/audio.js?v=c4f7aab5",
     "./src/ui/backdrop.js": "./src/ui/backdrop.js?v=1fd62d49",
     "./src/ui/backup.js": "./src/ui/backup.js?v=52775449",
@@ -49,7 +50,7 @@
     "./src/ui/keys.js": "./src/ui/keys.js?v=0b01d7e4",
     "./src/ui/lab.js": "./src/ui/lab.js?v=320c0bff",
     "./src/ui/log.js": "./src/ui/log.js?v=b43b6d73",
-    "./src/ui/main.js": "./src/ui/main.js?v=9f8d69ed",
+    "./src/ui/main.js": "./src/ui/main.js?v=d4e1302e",
     "./src/ui/marks.js": "./src/ui/marks.js?v=7b20212e",
     "./src/ui/menukeys.js": "./src/ui/menukeys.js?v=56b25a4d",
     "./src/ui/modules.js": "./src/ui/modules.js?v=4adcc69b",
@@ -57,7 +58,7 @@
     "./src/ui/music.js": "./src/ui/music.js?v=46125ee7",
     "./src/ui/new-run.js": "./src/ui/new-run.js?v=4b500e35",
     "./src/ui/palette.js": "./src/ui/palette.js?v=1983b9ee",
-    "./src/ui/progress.js": "./src/ui/progress.js?v=42a9c6b9",
+    "./src/ui/progress.js": "./src/ui/progress.js?v=7a9e6dde",
     "./src/ui/renderer.js": "./src/ui/renderer.js?v=259f77b2",
     "./src/ui/rich.js": "./src/ui/rich.js?v=a95aff48",
     "./src/ui/run-demo.js": "./src/ui/run-demo.js?v=77f85201",
@@ -176,7 +177,10 @@
 
   <section id="options" class="screen" aria-labelledby="options-title" hidden>
     <div class="card">
-      <header><h2 id="options-title" data-i18n="options"></h2></header>
+      <header>
+        <h2 id="options-title" data-i18n="options"></h2>
+        <p id="options-version" class="version"></p>
+      </header>
       <div class="tabs" role="group" data-i18n-label="options">
         <button class="btn" type="button" data-tab="game" data-i18n="tab.game"></button>
         <button class="btn" type="button" data-tab="sound" data-i18n="tab.sound"></button>
@@ -407,6 +411,6 @@
 
   <div id="info" class="info" role="status" hidden></div>
 
-  <script type="module" src="src/ui/main.js?v=9f8d69ed"></script>
+  <script type="module" src="src/ui/main.js?v=d4e1302e"></script>
 </body>
 </html>

@@ -673,6 +673,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* --- Kategorien der Optionen ------------------------------------------- */
 
 /* oben ausgerichtet, damit die Kategorien beim Umschalten nicht springen */
+.version { color: var(--c-mist); font-size: 14px; }
 #options .card { margin: 0 auto auto; }
 @media (min-height: 760px) { #options .card { margin-top: 6vh; } }
 .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }

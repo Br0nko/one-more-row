@@ -47,7 +47,7 @@ git commit -m "Was sich geändert hat"
 git push
 ```
 
-`tools/version.mjs` gibt jeder Datei eine Versionsnummer, damit Browser nach einer Veröffentlichung nicht alte und neue Dateien mischen. Ein Test meldet, wenn die Nummern nicht mehr passen.
+`tools/version.mjs` gibt jeder Datei eine Versionsnummer, damit Browser nach einer Veröffentlichung nicht alte und neue Dateien mischen, und zählt die Version hoch, die in den Optionen steht: 1.0.6 → 1.0.7, bei großen Änderungen mit `--gross` 1.0.6 → 1.1.0. Ein Test meldet, wenn die Nummern nicht mehr passen.
 
 ## Lizenzen
 

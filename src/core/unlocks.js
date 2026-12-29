@@ -29,7 +29,7 @@ export const TASKS = {
     modules: ['slimDeck'],
     met: ({ run }) => beaten(run) && Boolean(run.current.boss) && run.deck.length <= 10,
   },
-  firstWin: { modes: ['full', 'night'], met: ({ run }) => run.phase === 'won' },
+  firstWin: { modes: ['full'], met: ({ run }) => run.phase === 'won' },
   coins12: { abilities: ['penny'], modules: ['piggy'], met: ({ run }) => run.coins >= 12 },
   sameColor: {
     modules: ['mono', 'dyed'],
@@ -60,6 +60,7 @@ export const TASKS = {
     modules: ['coven'],
     met: ({ cleared }) => new Set(cleared?.blocks.filter(({ block }) => block.ability === 'curse').map(({ block }) => block.stone)).size >= 2,
   },
+  fullWin: { modes: ['night'], met: ({ run }) => run.phase === 'won' && run.mode === 'full' },
 };
 
 /** Aufgabe, die einen Inhalt freigibt, sonst null. kind: abilities | modules | shapes | modes */
