@@ -49,7 +49,7 @@ export default {
   space: 'Space',
   touchMove: 'Swipe sideways',
   touchRotate: 'Tap the field',
-  touchLower: 'Drag down slowly',
+  touchLower: 'Swipe down and hold',
   touchDrop: 'Button below',
   touchHold: 'Tap the hold box',
 
@@ -212,7 +212,7 @@ export default {
   'howto.goal': 'Goal',
   'howto.goal.text': 'Full rows disappear and give Points. Reach the target with {stones} stones. No time limit.',
   'howto.controls': 'Controls',
-  'howto.controls.text': 'The outline shows where the stone lands. Lowering does not place it, so it can slide under overhangs.',
+  'howto.controls.text': 'The outline shows where the stone lands. At the bottom it can still move, so it can slide under overhangs.',
   'howto.hold': 'Hold',
   'howto.hold.text': 'Save a stone for later. Works once per stone placed.',
   'howto.score': 'Points and Multi',

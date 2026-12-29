@@ -49,7 +49,7 @@ export default {
   space: 'Leertaste',
   touchMove: 'Seitlich wischen',
   touchRotate: 'Aufs Feld tippen',
-  touchLower: 'Langsam runterziehen',
+  touchLower: 'Runterwischen und halten',
   touchDrop: 'Taste unten',
   touchHold: 'Aufs Haltefeld tippen',
 
@@ -212,7 +212,7 @@ export default {
   'howto.goal': 'Ziel',
   'howto.goal.text': 'Volle Reihen verschwinden und geben Punkte. Erreiche das Ziel mit {stones} Steinen, ganz ohne Zeitdruck.',
   'howto.controls': 'Steuerung',
-  'howto.controls.text': 'Der Umriss zeigt, wo der Stein landet. Senken legt ihn nicht ab, so passt er auch unter Überhänge.',
+  'howto.controls.text': 'Der Umriss zeigt, wo der Stein landet. Unten lässt er sich noch schieben, so passt er auch unter Überhänge.',
   'howto.hold': 'Halten',
   'howto.hold.text': 'Heb einen Stein für später auf. Geht einmal je gelegtem Stein.',
   'howto.score': 'Punkte und Multi',

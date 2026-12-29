@@ -302,6 +302,15 @@ function command(name, fresh = true) {
   director.show(after);
 }
 
+/**
+ * Senken mit Taste oder Finger. Liegt der Stein auf, legt ein neuer Druck oder Wisch ihn ab. Gehalten nicht,
+ * sonst ließe er sich nach dem Senken nicht mehr unter Überhänge schieben.
+ */
+function lower(fresh) {
+  const place = fresh && !director.busy && state?.status === 'playing' && isResting(state);
+  command(place ? 'drop' : 'lower', fresh);
+}
+
 function toggleMenu() {
   if (closeStock()) return;
   director.skip();
@@ -455,19 +464,16 @@ $('hold').addEventListener('click', () => command('hold'));
 
 bindKeyboard({
   isActive: () => screen === 'game',
-  // Liegt der Stein auf, legt ein neuer Druck auf Pfeil runter ihn ab. Gehalten nicht,
-  // sonst ließe er sich nach dem Senken nicht mehr unter Überhänge schieben.
-  onCommand: (name, fresh) => {
-    const place = name === 'lower' && fresh && !director.busy && state?.status === 'playing' && isResting(state);
-    command(place ? 'drop' : name, fresh);
-  },
+  onCommand: (name, fresh) => (name === 'lower' ? lower(fresh) : command(name, fresh)),
   onMenu: toggleMenu,
 });
 bindMenuKeys({
   getRoot: () => (screen === 'game' ? null : $('stock').open ? $('stock') : $(screen)),
   turnPage,
 });
-bindGestures($('field'), { getCellSize: () => renderer.cellSize, onCommand: command });
+bindGestures($('field'), {
+  getCellSize: () => renderer.cellSize, getStone: () => (screen === 'game' ? state?.placed : null), onCommand: command, onLower: lower,
+});
 
 // Erlaubt der Browser Ton ohne Eingabe, spielt die Musik sofort. Sonst ab der ersten Eingabe,
 // mit der Maus schon beim Drücken; auf iOS nach jeder Unterbrechung neu
