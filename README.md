@@ -41,10 +41,13 @@ node --test
 Das Spiel läuft über GitHub Pages aus dem Branch `main`. Jeder Push aktualisiert die Seite nach etwa einer Minute:
 
 ```
+node tools/version.mjs
 git add .
 git commit -m "Was sich geändert hat"
 git push
 ```
+
+`tools/version.mjs` gibt jeder Datei eine Versionsnummer, damit Browser nach einer Veröffentlichung nicht alte und neue Dateien mischen. Ein Test meldet, wenn die Nummern nicht mehr passen.
 
 ## Lizenzen
 
