@@ -17,6 +17,7 @@ import { bindKeyboard } from './keyboard.js';
 import { cancelKey, drawKeys, keyLabel } from './keymenu.js';
 import { drawLab, labSetup } from './lab.js';
 import { logRun } from './log.js';
+import { bindMenuKeys, forgetPlace } from './menukeys.js';
 import { moduleEntries } from './modules.js';
 import { createMusic } from './music.js';
 import { PALETTE } from './palette.js';
@@ -109,7 +110,10 @@ function show(next) {
   if (NEWS_SCREENS.includes(screen) && next !== screen) news = [];
   const arrived = next !== screen;
   screen = next;
-  if (arrived) lootFrom = performance.now() + LOOT_DELAY;
+  if (arrived) {
+    lootFrom = performance.now() + LOOT_DELAY;
+    forgetPlace();
+  }
   confirming = false;
   cancelKey();
   hideInfo();
@@ -302,7 +306,7 @@ function toggleMenu() {
   if (closeStock()) return;
   director.skip();
   if (screen === 'start' && running()) resume();
-  else if (['howto', 'options', 'collection', 'lab', 'map', 'shop'].includes(screen)) show('start');
+  else if (['howto', 'options', 'collection', 'lab', 'map', 'shop', 'end'].includes(screen)) show('start');
   else if (screen === 'game' && state.status === 'playing') show('start');
 }
 
@@ -385,9 +389,6 @@ $('howto-back').addEventListener('click', () => turnPage(-1));
 $('howto-next').addEventListener('click', () => {
   if (!turnPage(1)) show('start');
 });
-window.addEventListener('keydown', (e) => {
-  if (screen === 'howto' && ['ArrowLeft', 'ArrowRight'].includes(e.key)) turnPage(e.key === 'ArrowLeft' ? -1 : 1);
-});
 $('collection-open').addEventListener('click', () => show('collection'));
 $('collection-close').addEventListener('click', () => show('start'));
 for (const btn of document.querySelectorAll('[data-mode]')) {
@@ -461,6 +462,10 @@ bindKeyboard({
     command(place ? 'drop' : name, fresh);
   },
   onMenu: toggleMenu,
+});
+bindMenuKeys({
+  getRoot: () => (screen === 'game' ? null : $('stock').open ? $('stock') : $(screen)),
+  turnPage,
 });
 bindGestures($('field'), { getCellSize: () => renderer.cellSize, onCommand: command });
 

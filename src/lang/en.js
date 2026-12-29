@@ -465,6 +465,7 @@ export default {
   keyNeeded: '“{name}” needs a key',
   keyReserved: 'This key cannot be used',
   keySwapped: 'Swapped with “{name}”',
+  keysMenu: 'Menus: arrow keys, Enter, Esc',
   keysReset: 'Default Keys',
 
   'tab.game': 'Game',

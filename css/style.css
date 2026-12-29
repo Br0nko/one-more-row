@@ -37,7 +37,7 @@ body {
 }
 
 button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 2px solid var(--c-white); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--c-white); outline-offset: 2px; }
 /* Bildzeilen wie auf einer Röhre, nur im Hintergrund */
 .game, .screen { --scan: repeating-linear-gradient(transparent 0 2px, color-mix(in srgb, var(--c-black) 45%, transparent) 2px 4px); }
 
@@ -639,7 +639,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* oben ausgerichtet, damit die Kategorien beim Umschalten nicht springen */
 #options .card { margin: 0 auto auto; }
-@media (min-height: 700px) { #options .card { margin-top: 6vh; } }
+@media (min-height: 760px) { #options .card { margin-top: 6vh; } }
 .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .tabs .btn { min-width: 0; padding: 0 2px; font-size: 15px; }
 .tabs [aria-pressed="true"] { border-color: var(--c-yellow); color: var(--c-yellow); }

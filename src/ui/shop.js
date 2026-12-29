@@ -98,6 +98,8 @@ export function drawShop(run, change) {
     drawStock(run, act);
     $('stock').showModal();
     $('stock-list').scrollTop = 0;
+    // zum Wählen gleich ins Deck, sonst bleibt der Fokus auf „Zurück“
+    if (index !== null) $('stock-list').querySelector('button:enabled')?.focus({ preventScroll: true });
   };
 
   const deal = [run.seed, run.stage, run.round, shop.rerolls].join();

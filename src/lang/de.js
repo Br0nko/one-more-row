@@ -465,6 +465,7 @@ export default {
   keyNeeded: '„{name}“ braucht eine Taste',
   keyReserved: 'Diese Taste geht nicht',
   keySwapped: 'Getauscht mit „{name}“',
+  keysMenu: 'Menüs: Pfeiltasten, Enter, Esc',
   keysReset: 'Standardtasten',
 
   'tab.game': 'Spiel',
