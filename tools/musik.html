@@ -1,0 +1,135 @@
+<!doctype html>
+<!-- Hörseite für die Entwicklung, gehört nicht zum Spiel: Spuren einzeln schalten -->
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>One More Row: Hörseite</title>
+  <style>
+    body { margin: 0; padding: 16px; background: #07060f; color: #f6f4ff; font: 16px/1.4 ui-monospace, Consolas, monospace; }
+    main { max-width: 480px; margin: auto; display: grid; gap: 16px; }
+    h1 { font-size: 22px; margin: 0; color: #ffe14d; }
+    h2 { font-size: 15px; margin: 0 0 6px; color: #b4b0dc; }
+    p { margin: 0; color: #b4b0dc; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { flex: 1 1 80px; min-height: 48px; font: inherit; color: inherit; background: #1e1940; border: 2px solid #6f68a8; cursor: pointer; }
+    button[aria-pressed="true"] { border-color: #3fe0e8; color: #3fe0e8; }
+    #play { background: #ff4fa3; color: #07060f; font-weight: 700; }
+    #bars { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; }
+    #bars i { height: 16px; background: #1e1940; }
+    #bars i.now { background: #ffe14d; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Hörseite</h1>
+    <button id="play" type="button">Abspielen</button>
+    <div id="bars" aria-hidden="true"></div>
+    <section>
+      <h2>Stück</h2>
+      <div class="row" id="songs"></div>
+    </section>
+    <section>
+      <h2>Wie im Spiel</h2>
+      <div class="row" id="scenes"></div>
+    </section>
+    <section>
+      <h2>Spuren einzeln</h2>
+      <div class="row" id="tracks"></div>
+    </section>
+    <section>
+      <h2>Klänge zur Musik</h2>
+      <div class="row" id="sounds"></div>
+    </section>
+    <p>Die Lautstärke stellst du in den Optionen des Spiels ein. Neue Spuren steigen zum nächsten Schlag ein, andere klingen bis zum Taktende aus.</p>
+  </main>
+  <script type="module">
+    import { unlock } from '../src/ui/audio.js';
+    import { createMusic } from '../src/ui/music.js';
+    import { audibleTracks } from '../src/ui/sequencer.js';
+    import arcade from '../src/ui/songs/arcade.js';
+    import boss from '../src/ui/songs/boss.js';
+    import { sound } from '../src/ui/sound.js';
+
+    const $ = (id) => document.getElementById(id);
+    const music = createMusic(arcade);
+    const NAMES = { bass: 'Bass', drums: 'Schlagzeug', arp: 'Arpeggio', melody: 'Melodie' };
+    const SCENES = {
+      'Menü': { mode: 'menu', combo: 0 },
+      'Combo 0': { mode: 'game', combo: 0 },
+      'Combo 1': { mode: 'game', combo: 1 },
+      'Combo 2': { mode: 'game', combo: 2 },
+      'Combo 3': { mode: 'game', combo: 3 },
+    };
+    const SONGS = { 'Automat': arcade, 'Boss': boss };
+    let song = 'Automat';
+    let scene = 'Combo 0';
+    let tracks = {};
+
+    function button(parent, label, onClick) {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.textContent = label;
+      el.addEventListener('click', () => { unlock(); onClick(); update(); });
+      $(parent).append(el);
+      return el;
+    }
+
+    function pickScene(name) {
+      scene = name;
+      const { mode, combo } = SCENES[name];
+      tracks = audibleTracks(arcade.layers, SCENES[name]);
+      music.setManual(null);
+      music.setMode(mode);
+      music.setCombo(combo);
+    }
+
+    const songButtons = Object.keys(SONGS).map((name) => button('songs', name, () => {
+      song = name;
+      music.setSong(SONGS[name]);
+    }));
+    const sceneButtons = Object.keys(SCENES).map((name) => button('scenes', name, () => pickScene(name)));
+    const trackButtons = Object.entries(NAMES).map(([key, name]) => button('tracks', name, () => {
+      if (scene === 'Menü') music.setMode('game');
+      scene = null;
+      tracks = { ...tracks, [key]: !tracks[key] };
+      music.setManual(tracks);
+    }));
+    const clear = (rows, combo) => {
+      for (let i = 0; i < rows * 8; i++) setTimeout(() => sound.ignite(i, rows * 8, combo), i * Math.min(32, 800 / (rows * 8)));
+      setTimeout(() => sound.impact(rows - 1), Math.min(rows * 256, 800) + 260);
+    };
+    button('sounds', '1 Reihe', () => clear(1, 1));
+    button('sounds', '4 Reihen', () => clear(4, 1));
+    const LIST = {
+      Schieben: 'move', Senken: 'lower', Drehen: 'rotate', Halten: 'hold', 'Geht nicht': 'reject', Rostig: 'rust', Landung: 'land', Kopie: 'copy', Sand: 'sand',
+      Bombe: 'blast', Glanzstück: 'special', Münze: 'coin', Kurzschluss: 'fuse', Presse: 'press', 'Boss zerfällt': 'defeat', Sieg: 'won', Niederlage: 'lost',
+      Freigeschaltet: 'unlock', Knopf: 'tap', Kauf: 'buy', Würfeln: 'reroll',
+    };
+    for (const [label, name] of Object.entries(LIST)) {
+      button('sounds', label, () => {
+        if (['won', 'lost'].includes(name)) music.duck();
+        sound[name]();
+      });
+    }
+
+    const bars = Array.from({ length: arcade.bars }, () => $('bars').appendChild(document.createElement('i')));
+    function update() {
+      $('play').textContent = music.playing ? 'Anhalten' : 'Abspielen';
+      songButtons.forEach((el) => el.setAttribute('aria-pressed', el.textContent === song));
+      sceneButtons.forEach((el) => el.setAttribute('aria-pressed', el.textContent === scene));
+      trackButtons.forEach((el, i) => el.setAttribute('aria-pressed', !!tracks[Object.keys(NAMES)[i]]));
+    }
+    $('play').addEventListener('click', () => {
+      unlock();
+      if (music.playing) music.stop();
+      else music.start();
+      update();
+    });
+    setInterval(() => bars.forEach((el, i) => el.classList.toggle('now', music.playing && i === music.bar)), 100);
+    pickScene(scene);
+    update();
+  </script>
+</body>
+</html>

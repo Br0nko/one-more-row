@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#07060f">
+  <title>One More Row</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%2307060f' d='M0 0h8v8H0z'/><path fill='%23ff4fa3' d='M1 5h6v2H1z'/><path fill='%233fe0e8' d='M1 2h2v2H1z'/></svg>">
+  <link rel="preload" href="assets/fonts/PixelifySans.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="game" class="game" inert>
+    <button id="hold" class="panel hold" type="button">
+      <span class="label"><span data-i18n="hold"></span> <b id="hold-left"></b></span>
+      <canvas id="hold-canvas" aria-hidden="true"></canvas>
+    </button>
+
+    <section id="stats" class="panel stats">
+      <div class="stat stat-score">
+        <span class="label" data-i18n="score"></span>
+        <span class="value"><b id="score">0</b><span class="of"> / <span id="target"></span></span></span>
+      </div>
+      <div class="stat">
+        <span class="label" data-i18n="stones"></span>
+        <b class="value" id="stones"></b>
+      </div>
+      <div class="stat" id="combo-stat">
+        <span class="label" data-i18n="combo"></span>
+        <b class="value" id="combo"></b>
+      </div>
+      <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+    </section>
+
+    <section class="panel next">
+      <span class="label" data-i18n="next"></span>
+      <canvas id="next-canvas" aria-hidden="true"></canvas>
+    </section>
+
+    <section class="panel stone">
+      <span class="label" data-i18n="currentStone"></span>
+      <div id="stone-info" class="stone-info"></div>
+    </section>
+
+    <section class="panel modules">
+      <div id="modules-boss" class="modules-boss" hidden></div>
+      <span class="label"><span data-i18n="modules"></span> <b id="modules-count"></b></span>
+      <p id="modules-empty" class="empty" data-i18n="modulesEmpty"></p>
+      <ol id="modules-list"></ol>
+    </section>
+
+    <div id="field" class="field">
+      <div id="cabinet" class="cabinet">
+        <canvas id="board" role="img" data-i18n-label="field"></canvas>
+        <div id="tally" class="tally" aria-hidden="true">
+          <span class="sum"><b id="tally-points"></b><i>×</i><b id="tally-multi"></b></span>
+          <span id="tally-label"></span>
+          <b id="tally-result"></b>
+        </div>
+        <p id="coach" class="coach" role="status" hidden></p>
+      </div>
+    </div>
+
+    <nav class="bar">
+      <button id="menu" class="btn" type="button" data-i18n-label="menu"></button>
+      <button id="rotate-back" class="btn touch-only" type="button" data-i18n-label="rotateBack"></button>
+      <button id="modules-strip" class="btn modules-strip" type="button" ></button>
+      <button id="drop" class="btn btn-main touch-only" type="button" data-i18n="drop"></button>
+    </nav>
+  </main>
+
+  <section id="start" class="screen">
+    <div class="card">
+      <h1>One<br>More<br>Row</h1>
+      <button id="resume" class="btn btn-main" type="button" data-i18n="resume" hidden></button>
+      <button id="play" class="btn btn-main" type="button"></button>
+      <div id="mode" class="mode" hidden>
+        <div class="pair" role="group" data-i18n-label="modeLabel">
+          <button class="btn" type="button" data-mode="short" data-i18n="mode.short"></button>
+          <button class="btn" type="button" data-mode="full" data-i18n="mode.full"></button>
+        </div>
+        <label class="option"><span data-i18n="nightLabel"></span><input id="night" type="checkbox"></label>
+      </div>
+      <button id="howto-open" class="btn" type="button" data-i18n="howto"></button>
+      <button id="collection-open" class="btn" type="button" data-i18n="collection"></button>
+      <button id="options-open" class="btn" type="button" data-i18n="options"></button>
+      <button id="lab-open" class="btn" type="button" data-i18n="lab" hidden></button>
+    </div>
+  </section>
+
+  <section id="options" class="screen" aria-labelledby="options-title" hidden>
+    <div class="card">
+      <header><h2 id="options-title" data-i18n="options"></h2></header>
+      <div class="tabs" role="group" data-i18n-label="options">
+        <button class="btn" type="button" data-tab="game" data-i18n="tab.game"></button>
+        <button class="btn" type="button" data-tab="sound" data-i18n="tab.sound"></button>
+        <button class="btn" type="button" data-tab="controls" data-i18n="tab.controls"></button>
+        <button class="btn" type="button" data-tab="backup" data-i18n="tab.backup"></button>
+      </div>
+      <div class="panel-group" data-panel="game">
+        <div class="option" role="group" data-i18n-label="language">
+          <span data-i18n="language"></span>
+          <div class="choices">
+            <button class="btn" type="button" data-lang="de" lang="de">Deutsch</button>
+            <button class="btn" type="button" data-lang="en" lang="en">English</button>
+          </div>
+        </div>
+        <div class="option" role="group" data-i18n-label="speed">
+          <span data-i18n="speed"></span>
+          <div class="choices">
+            <button class="btn" type="button" data-speed="normal" data-i18n="speedNormal"></button>
+            <button class="btn" type="button" data-speed="fast" data-i18n="speedFast"></button>
+            <button class="btn" type="button" data-speed="off" data-i18n="speedOff"></button>
+          </div>
+        </div>
+        <label class="option"><span data-i18n="shake"></span><input id="opt-shake" type="checkbox"></label>
+        <label class="option"><span data-i18n="flash"></span><input id="opt-flash" type="checkbox"></label>
+        <label class="option"><span data-i18n="bosses"></span><input id="opt-bosses" type="checkbox"></label>
+        <label class="option"><span data-i18n="hints"></span><input id="opt-hints" type="checkbox"></label>
+      </div>
+      <div class="panel-group" data-panel="sound">
+        <label class="option"><span data-i18n="musicVolume"></span><input id="opt-music" type="range" min="0" max="10" step="1"></label>
+        <label class="option"><span data-i18n="effectsVolume"></span><input id="opt-effects" type="range" min="0" max="10" step="1"></label>
+      </div>
+      <div class="panel-group" data-panel="controls">
+        <div class="how how-keys">
+          <p id="keys-hint" class="hint" role="status"></p>
+          <ul id="keys-list" class="keys"></ul>
+          <button id="keys-reset" class="btn" type="button" data-i18n="keysReset"></button>
+        </div>
+        <div class="how how-touch">
+          <dl>
+            <dt data-i18n="touchMove"></dt><dd data-i18n="keyMove"></dd>
+            <dt data-i18n="touchRotate"></dt><dd data-i18n="keyRotate"></dd>
+            <dt data-i18n="touchLower"></dt><dd data-i18n="keyLower"></dd>
+            <dt data-i18n="touchDrop"></dt><dd data-i18n="keyDrop"></dd>
+            <dt data-i18n="touchHold"></dt><dd data-i18n="keyHold"></dd>
+          </dl>
+        </div>
+      </div>
+      <div class="panel-group" data-panel="backup">
+        <p class="hint" data-i18n="codeHint"></p>
+        <div class="code">
+          <input id="code-own" readonly data-i18n-label="code">
+          <button id="code-copy" class="btn" type="button"></button>
+        </div>
+        <form id="code-form" class="code">
+          <input id="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" data-i18n-label="codeInput" placeholder="OMR-0000-00">
+          <button class="btn" type="submit" data-i18n="codeApply"></button>
+        </form>
+        <p id="code-result" class="hint" role="status"></p>
+        <div class="reset">
+          <p class="hint" data-i18n="resetHint"></p>
+          <button id="reset" class="btn" type="button"></button>
+        </div>
+      </div>
+      <div class="lab-actions">
+        <button id="options-close" class="btn btn-main" type="button" data-i18n="back"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="howto" class="screen" aria-labelledby="howto-title" hidden>
+    <div class="card howto">
+      <header>
+        <h2 id="howto-title"></h2>
+        <span id="howto-count" class="purse"></span>
+      </header>
+      <div class="howto-stage" aria-hidden="true" id="demo">
+        <div class="demo-screen">
+          <canvas id="demo-board"></canvas>
+          <div id="demo-modules" class="demo-modules"></div>
+          <div id="demo-shop" class="demo-shop" hidden></div>
+          <div id="demo-side" class="demo-side"></div>
+          <div id="demo-deck" class="demo-deck" hidden></div>
+        </div>
+        <div class="demo-readout">
+          <span id="demo-sum" class="sum"><b id="demo-points"></b> × <b id="demo-multi"></b><span id="demo-equals"> = </span><b id="demo-result"></b></span>
+          <span id="demo-label"></span>
+        </div>
+      </div>
+      <div class="howto-stage" id="howto-card-demo">
+        <div id="howto-track" class="howto-track"></div>
+        <div id="howto-view" class="howto-view" aria-hidden="true"></div>
+        <p id="howto-card-text" class="howto-card-text"></p>
+      </div>
+      <p id="howto-text" class="howto-text"></p>
+      <div class="howto-nav">
+        <button id="howto-close" class="btn" type="button" data-i18n="menu"></button>
+        <button id="howto-back" class="btn" type="button" data-i18n-label="back">←</button>
+        <button id="howto-next" class="btn btn-main" type="button"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="collection" class="screen" aria-labelledby="collection-title" hidden>
+    <div class="card shop">
+      <header>
+        <h2 id="collection-title" data-i18n="collection"></h2>
+        <p id="collection-count" class="purse"></p>
+      </header>
+      <div id="collection-tabs" class="tabs"></div>
+      <div id="collection-list" class="collection-list"></div>
+      <div id="collection-demo" class="collection-demo" aria-hidden="true"><div id="collection-still" class="collection-still"></div></div>
+      <div class="collection-foot">
+        <div id="collection-detail" class="collection-detail" aria-live="polite"></div>
+        <button id="collection-close" class="btn btn-main" type="button" data-i18n="back"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="lab" class="screen" aria-labelledby="lab-title" hidden>
+    <div class="card lab">
+      <header><h2 id="lab-title" data-i18n="lab"></h2></header>
+      <label class="lab-boss"><span data-i18n="labBoss"></span><select id="lab-boss"></select></label>
+      <h3 data-i18n="labPresets"></h3>
+      <div id="lab-presets" class="lab-presets"></div>
+      <h3><span data-i18n="labDeck"></span> <span id="lab-count"></span></h3>
+      <div id="lab-deck" class="lab-deck"></div>
+      <div id="lab-editor" class="lab-editor">
+        <label><span data-i18n="labShape"></span><select id="lab-shape"></select></label>
+        <label><span data-i18n="labAbility"></span><select id="lab-ability"></select></label>
+        <label><span data-i18n="labColor"></span><select id="lab-color"></select></label>
+        <p id="lab-text"></p>
+        <button id="lab-remove" class="btn" type="button" data-i18n="labRemove"></button>
+      </div>
+      <h3 data-i18n="labModules"></h3>
+      <div id="lab-modules" class="lab-modules"></div>
+      <h3 id="lab-log-title"></h3>
+      <textarea id="lab-log" class="lab-log" rows="6" readonly spellcheck="false" aria-labelledby="lab-log-title"></textarea>
+      <button id="lab-log-copy" class="btn" type="button"></button>
+      <div class="lab-actions">
+        <button id="lab-close" class="btn" type="button" data-i18n="back"></button>
+        <button id="lab-start" class="btn btn-main" type="button" data-i18n="labStart"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="map" class="screen" aria-labelledby="map-stage" hidden>
+    <div class="card">
+      <header>
+        <h2 id="map-stage"></h2>
+        <p class="purse"><span data-i18n="coins"></span> <b id="map-coins"></b></p>
+      </header>
+      <p id="map-night" class="night" data-i18n="mode.night" hidden></p>
+      <p class="news" hidden></p>
+      <ol id="map-rounds" class="rounds"></ol>
+      <button id="map-start" class="btn btn-main" type="button" data-i18n="startRound"></button>
+      <button id="map-menu" class="btn" type="button" data-i18n="menu"></button>
+    </div>
+  </section>
+
+  <section id="reward" class="screen screen-over won" role="dialog" aria-labelledby="reward-title" hidden>
+    <div class="card">
+      <h2 id="reward-title"></h2>
+      <p class="result"><b id="reward-score"></b><span class="of"> / <span id="reward-target"></span></span></p>
+      <dl id="reward-coins" class="summary coins"></dl>
+      <p class="news" hidden></p>
+      <div id="loot" class="loot" hidden>
+        <h3 data-i18n="loot"></h3>
+        <div id="loot-cards"></div>
+      </div>
+      <button id="reward-next" class="btn btn-main" type="button" data-i18n="toShop"></button>
+    </div>
+  </section>
+
+  <section id="shop" class="screen" aria-labelledby="shop-title" hidden>
+    <div class="card shop">
+      <header>
+        <h2 id="shop-title" data-i18n="shop"></h2>
+        <p id="shop-coach" class="coach" data-i18n="hint.shop" hidden></p>
+        <p class="purse"><span data-i18n="coins"></span> <b id="shop-coins" aria-live="polite"></b></p>
+      </header>
+      <ul id="shop-offers" class="counter"></ul>
+      <div class="pair">
+        <div id="shop-reroll"></div>
+        <button id="stock-open" class="btn" type="button"></button>
+      </div>
+      <div class="lab-actions">
+        <button id="shop-menu" class="btn" type="button" data-i18n="menu"></button>
+        <button id="shop-leave" class="btn btn-main" type="button" data-i18n="nextRound"></button>
+      </div>
+    </div>
+    <dialog id="stock" class="card shop stock" aria-labelledby="stock-title">
+      <header>
+        <h2 id="stock-title"></h2>
+        <p class="purse"><span data-i18n="coins"></span> <b id="stock-coins"></b></p>
+      </header>
+      <div id="stock-tabs" class="tabs"></div>
+      <div id="stock-list"></div>
+      <div class="stock-foot">
+        <div id="stock-piece" class="stock-piece" aria-live="polite"></div>
+        <div class="pair">
+          <button id="stock-close" class="btn" type="button" autofocus></button>
+          <button id="stock-apply" class="btn btn-main" type="button"></button>
+        </div>
+      </div>
+    </dialog>
+  </section>
+
+  <section id="end" class="screen screen-over" role="dialog" aria-labelledby="end-title" hidden>
+    <div class="card">
+      <h2 id="end-title"></h2>
+      <p id="end-text"></p>
+      <p class="result"><b id="end-score"></b><span class="of"> / <span id="end-target"></span></span></p>
+      <dl class="summary">
+        <dt id="end-mode-label" data-i18n="runMode"></dt><dd id="end-mode"></dd>
+        <dt id="end-reached-label" data-i18n="runLostAt"></dt><dd id="end-reached"></dd>
+        <dt data-i18n="placed"></dt><dd id="end-placed"></dd>
+        <dt data-i18n="bestCombo"></dt><dd id="end-combo"></dd>
+        <dt id="end-curse-label" data-i18n="curseCost"></dt><dd id="end-curse"></dd>
+        <dt data-i18n="seed"></dt><dd id="end-seed"></dd>
+      </dl>
+      <p class="news" hidden></p>
+      <p id="end-records" class="news record" hidden></p>
+      <button id="restart" class="btn btn-main" type="button" data-i18n="restart"></button>
+      <button id="end-menu" class="btn" type="button" data-i18n="menu"></button>
+    </div>
+  </section>
+
+  <div id="info" class="info" role="status" hidden></div>
+
+  <script type="module" src="src/ui/main.js"></script>
+</body>
+</html>

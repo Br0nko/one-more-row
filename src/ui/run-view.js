@@ -1,0 +1,189 @@
+import { LOOT, REWARDS, rerollPrice, roundInfo, stagesOf } from '../core/run.js';
+import { slotsOf, slotted } from '../core/effects.js';
+import { priceOf } from '../core/shop.js';
+import { stonesLeft } from '../core/game.js';
+import { STEP } from './backdrop.js';
+import { bossName, t } from './i18n.js';
+import { drawPiece, prepare } from './renderer.js';
+import { rich } from './rich.js';
+import { runFrames, shopFrames, STATIONS } from './run-demo.js';
+import { settings } from './settings.js';
+import { createGhost, createIcon, createSign } from './sprites.js';
+
+// Zeichnet die Abläufe aus run-demo.js auf die Bühne von „So geht's“.
+const $ = (id) => document.getElementById(id);
+const FRAMES = { run: runFrames, shop: shopFrames };
+export const hasShow = (id) => id in FRAMES;
+
+let timer = 0;
+let ticker = 0;
+
+export function stopShow() {
+  clearTimeout(timer);
+  clearInterval(ticker);
+}
+
+function el(tag, className, ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children);
+  return node;
+}
+
+function stone(piece) {
+  const canvas = document.createElement('canvas');
+  drawPiece(canvas, piece, 8);
+  return canvas;
+}
+
+/** Bild auf einer kleinen Karte: Stein, Modul, Farbe, Fähigkeit oder das Zeichen der Art. */
+function picture({ kind, ...item }) {
+  if (kind === 'stone') return stone(item);
+  if (kind === 'module') return createIcon('module', item.id, 24);
+  if (kind === 'ability') return createIcon('ability', item.ability, 24);
+  if (kind === 'color') {
+    const swatch = el('i', 'swatch');
+    swatch.style.background = `var(--c-${item.color})`;
+    return swatch;
+  }
+  return createIcon('shop', kind, 24);
+}
+
+const line = (label, value) => el('p', '', el('span', '', label), el('b', '', value));
+
+function drawMap({ run }) {
+  const rounds = stagesOf(run)[run.stage].map((_, i) => {
+    const { target, boss, level } = roundInfo(run, i);
+    return el('p', boss ? 'boss' : '', ...(boss ? [createGhost(boss, 24)] : []),
+      el('span', '', boss ? bossName(boss, level) : t('round', { n: i + 1 })), el('b', '', target));
+  });
+  return el('div', 'show-list', el('h3', '', t('stageOf', { n: run.stage + 1, total: stagesOf(run).length })), ...rounds);
+}
+
+function drawCoins({ run }) {
+  const { reward } = run;
+  return el('div', 'show-list',
+    el('h3', '', t(roundInfo(run).boss ? 'coinsBoss' : 'won')),
+    line(t(roundInfo(run).boss ? 'coinsBoss' : 'coinsWin'), `+${reward.win} ●`),
+    line(t('coinsStones'), `+${reward.stones} ●`),
+    line(t('coinsTotal'), `${run.coins} ●`));
+}
+
+function drawLoot({ run, pick }) {
+  const pictures = { coins: el('i', 'coin', '●'), module: createIcon('module', run.loot.module, 32), stone: stone(run.loot.stone) };
+  const names = { coins: `+${REWARDS.loot} ●`, module: t('loot.module'), stone: t('shop.stone') };
+  return el('div', 'show-loot', ...LOOT.map((choice, i) =>
+    el('div', `show-card${i === pick ? ' pick' : ''}`, pictures[choice], el('span', '', names[choice]))));
+}
+
+const drawCards = (run, { pick, blocked, marks = [] }) => run.shop.offers.map((item, i) =>
+  el('div', `show-card${i === pick ? ' pick' : ''}${marks.includes(i) ? ' mark' : ''}${i === blocked ? ' blocked' : ''}${item.sold ? ' sold' : ''}`,
+    createIcon('shop', item.kind, 16), el('div', 'show-picture', picture(item)), el('b', '', `${priceOf(run, item)} ●`)));
+
+/** Shop eines Helfer-Beispiels, siehe helper-demo.js. */
+export function drawHelper(id, { run, owned, slots, rolling, ...frame }) {
+  const cost = rerollPrice(run);
+  const icon = createIcon('module', id, 32);
+  icon.classList.toggle('dim', !owned);
+  const node = el('div', 'show-shop',
+    el('div', 'show-head',
+      icon,
+      slots ? '' : el('span', `show-reroll${rolling ? ' pick' : ''}`, `${t('reroll')} · ${cost ? `${cost} ●` : t('free')}`),
+      el('b', 'show-purse', `${run.coins} ●`)),
+    el('div', 'show-cards', ...drawCards(run, frame)));
+  if (slots) {
+    const used = slotted(run.modules);
+    node.append(el('div', 'show-slots', ...Array.from({ length: slotsOf(run.modules) }, (_, i) =>
+      (used[i] ? createIcon('module', used[i], 32) : el('i')))));
+  }
+  return node;
+}
+
+function drawShop({ run, pick, target, fresh, rolling, deck }) {
+  const cards = drawCards(run, { pick });
+  const head = el('div', 'show-head',
+    el('span', `show-reroll${rolling ? ' pick' : ''}`, t('reroll')),
+    el('span', 'show-modules', ...run.modules.map((id) => createIcon('module', id, 24))),
+    el('b', 'show-purse', `${run.coins} ●`));
+  const node = el('div', 'show-shop', head, el('div', 'show-cards', ...cards));
+  if (deck) {
+    node.append(el('small', '', t('shopDeck', { n: run.deck.length })), el('div', 'show-deck', ...run.deck.map((piece, i) =>
+      el('div', i === target ? 'pick' : i === fresh ? 'fresh' : '', stone(piece)))));
+  }
+  return node;
+}
+
+/** Kleines Feld mit Punktestand daneben. Bleibt über die Bilder einer Runde stehen. */
+function createBoard({ board }, paint) {
+  const canvas = document.createElement('canvas');
+  const ctx = prepare(canvas, board.state.config.cols * 16, board.state.board.length * 16, Math.max(1, Math.round(devicePixelRatio)));
+  const score = el('b');
+  const bar = el('i');
+  const stones = el('b');
+  const start = performance.now();
+  let current = board;
+  const redraw = () => paint(ctx, current, settings.bosses ? performance.now() - start : 1000);
+  if (board.state.boss && settings.bosses) ticker = setInterval(redraw, STEP);
+  const { target } = board.state.config;
+  return {
+    node: el('div', 'show-board', canvas, el('div', '',
+      el('span', '', t('score')), score, el('div', 'show-bar', bar), el('span', '', `${t('target')} ${target}`),
+      el('span', 'gap', t('stones')), stones)),
+    update({ board: next }) {
+      current = next;
+      redraw();
+      score.textContent = next.state.score;
+      bar.style.width = `${Math.min(100, (next.state.score / target) * 100)}%`;
+      stones.textContent = stonesLeft(next.state);
+    },
+  };
+}
+
+/** Leiste mit den Stationen einer Etappe; ein Tipp springt dorthin. */
+function drawTrack(id, jump) {
+  $('howto-track').hidden = id !== 'run';
+  if (id !== 'run') return;
+  const signs = { round1: '1', round2: '2', shop: '●', loot: createSign('loot') };
+  const labels = { round1: t('round', { n: 1 }), round2: t('round', { n: 2 }), shop: t('shop'), boss: t('boss'), loot: t('howto.run.loot.name') };
+  $('howto-track').replaceChildren(...STATIONS.map((name, i) => {
+    const node = el('button', 'btn', name === 'boss' ? createGhost('toll', 24) : signs[name]);
+    node.type = 'button';
+    node.setAttribute('aria-label', labels[name]);
+    node.addEventListener('click', () => jump(i));
+    return node;
+  }));
+}
+
+const VIEWS = { map: drawMap, coins: drawCoins, loot: drawLoot, shop: drawShop };
+
+/** Spielt einen Ablauf in Schleife. values: Zahlen für die Texte, paint: zeichnet das kleine Feld */
+export function playShow(id, values, paint) {
+  stopShow();
+  const frames = FRAMES[id]();
+  let board = null;
+  let text = null;
+  const show = (i) => {
+    clearTimeout(timer);
+    const frame = frames[i];
+    if (frame.view !== 'board') {
+      clearInterval(ticker);
+      board = null;
+      $('howto-view').replaceChildren(VIEWS[frame.view](frame));
+    } else {
+      if (!board || frames[i - 1]?.station !== frame.station) {
+        clearInterval(ticker);
+        board = createBoard(frame, paint);
+        $('howto-view').replaceChildren(board.node);
+      }
+      board.update(frame);
+    }
+    if (frame.text !== text) $('howto-card-text').replaceChildren(...rich(t(text = frame.text, values)));
+    [...$('howto-track').children].forEach((node, n) => node.setAttribute('aria-pressed', n === frame.station));
+    timer = setTimeout(show, frame.ms, (i + 1) % frames.length);
+  };
+  drawTrack(id, (station) => {
+    board = null;
+    show(frames.findIndex((frame) => frame.station === station));
+  });
+  show(0);
+}

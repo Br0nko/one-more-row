@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>Symbole</title>
+<style>body{background:#110e24;color:#f6f4ff;font:11px sans-serif;margin:8px}section{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}figure{margin:0;width:84px;text-align:center;overflow:hidden}figure>div{display:flex;gap:5px;justify-content:center;align-items:end}canvas{image-rendering:pixelated}</style>
+<script type="module">
+// Alle Symbole nebeneinander, groß und in Spielgröße. Nur für die Entwicklung.
+import { ABILITIES, MODULES, PLAYSTYLES } from '../src/core/effects.js';
+import { createIcon, drawBlock } from '../src/ui/sprites.js';
+import de from '../src/lang/de.js';
+const block = (ability, size) => {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  c.style.width = `${size * 2}px`;
+  drawBlock(c.getContext('2d'), 0, 0, { color: 'orange', ability }, size);
+  return c;
+};
+const add = (items) => {
+  const s = document.createElement('section');
+  for (const [name, ...icons] of items) {
+    const f = document.createElement('figure');
+    const d = document.createElement('div');
+    d.append(...icons);
+    f.append(d, name);
+    s.append(f);
+  }
+  document.body.append(s);
+};
+add(Object.keys(ABILITIES).map((id) => [de[`ability.${id}`], createIcon('ability', id, 32), block(id, 16), block(id, 8)]));
+const rank = ([, d]) => (d.helper ? 99 : PLAYSTYLES.indexOf(d.style ?? 'generic'));
+add(Object.entries(MODULES).sort((a, b) => rank(a) - rank(b)).map(([id]) => [de[`module.${id}`], createIcon('module', id, 48), createIcon('module', id, 16)]));
+add(['module', 'stone', 'color', 'ability', 'remove'].map((id) => [id, createIcon('shop', id, 32), createIcon('shop', id, 16)]));
+</script>
