@@ -5,7 +5,7 @@ import { sound } from './sound.js';
 // Esc behandelt main.js, die Runde selbst keyboard.js. Neue Knöpfe funktionieren von selbst.
 const DIRECTIONS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 const CONTROLS = 'button, input, select, textarea';
-const LISTS = '#collection-list, #stock-list'; // scrollen für sich
+const LISTS = '#collection-list, #stock-list, #newrun-list'; // scrollen für sich
 const TILES = '#collection-list .tile, #stock-list button'; // zeigen beim Anspringen gleich ihre Beschreibung
 const SCROLL = 70; // Pixel je Druck, wenn es nur etwas zu lesen gibt
 
@@ -67,7 +67,7 @@ function move(root, dir) {
 
 /** Enter auf einem schon gewählten Eintrag führt weiter zu dem, was man damit tun kann. */
 function onward(root) {
-  const next = ['#stock-apply', '#stock-piece button', '#stock-close', '#collection-close']
+  const next = ['#newrun-start', '#stock-apply', '#stock-piece button', '#stock-close', '#collection-close']
     .flatMap((query) => [...root.querySelectorAll(query)]).find((el) => !el.disabled && el.getClientRects().length);
   next?.focus();
   sound.tap();
@@ -101,7 +101,7 @@ export function bindMenuKeys({ getRoot, turnPage }) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     if (e.repeat && active?.matches('button, input[type="checkbox"]')) {
       e.preventDefault(); // gehalten löst nichts mehrfach aus
-    } else if (active?.matches('#stock-list [aria-pressed="true"], #collection-list [aria-pressed="true"]')) {
+    } else if (active?.matches('#stock-list [aria-pressed="true"], #collection-list [aria-pressed="true"], [data-kind="modes"][aria-pressed="true"]')) {
       e.preventDefault();
       onward(root);
     } else if (e.key === 'Enter' && active?.matches('input[type="checkbox"]')) {

@@ -73,18 +73,32 @@
     <div class="card">
       <h1>One<br>More<br>Row</h1>
       <button id="resume" class="btn btn-main" type="button" data-i18n="resume" hidden></button>
-      <button id="play" class="btn btn-main" type="button"></button>
-      <div id="mode" class="mode" hidden>
-        <div class="pair" role="group" data-i18n-label="modeLabel">
-          <button class="btn" type="button" data-mode="short" data-i18n="mode.short"></button>
-          <button class="btn" type="button" data-mode="full" data-i18n="mode.full"></button>
-        </div>
-        <label class="option"><span data-i18n="nightLabel"></span><input id="night" type="checkbox"></label>
-      </div>
+      <button id="play" class="btn btn-main" type="button" data-i18n="newRun"></button>
       <button id="howto-open" class="btn" type="button" data-i18n="howto"></button>
       <button id="collection-open" class="btn" type="button" data-i18n="collection"></button>
+      <button id="stats-open" class="btn" type="button" data-i18n="stats"></button>
       <button id="options-open" class="btn" type="button" data-i18n="options"></button>
       <button id="lab-open" class="btn" type="button" data-i18n="lab" hidden></button>
+    </div>
+  </section>
+
+  <section id="newrun" class="screen" aria-labelledby="newrun-title" hidden>
+    <div class="card">
+      <header><h2 id="newrun-title" data-i18n="newRun"></h2></header>
+      <div id="newrun-list" class="newrun-list"></div>
+      <p id="newrun-warning" class="warning" data-i18n="newRunWarning"></p>
+      <div class="newrun-foot">
+        <button id="newrun-back" class="btn" type="button" data-i18n="back"></button>
+        <button id="newrun-start" class="btn btn-main" type="button" data-i18n="play"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="statistics" class="screen" aria-labelledby="stats-title" hidden>
+    <div class="card">
+      <header><h2 id="stats-title" data-i18n="stats"></h2></header>
+      <div id="stats-list" class="stats-list"></div>
+      <button id="stats-close" class="btn btn-main" type="button" data-i18n="back"></button>
     </div>
   </section>
 

@@ -1,5 +1,5 @@
 import { BOSSES } from '../core/bosses.js';
-import { ABILITIES, isHelper, MODULES, PLAYSTYLES } from '../core/effects.js';
+import { ABILITIES, isHelper, MODULES } from '../core/effects.js';
 import { createPiece, shapeCells, SHAPES } from '../core/pieces.js';
 import { taskFor, TASKS } from '../core/unlocks.js';
 import { playDemo, stopDemo } from './demo-view.js';
@@ -7,13 +7,11 @@ import { t } from './i18n.js';
 import { progress } from './progress.js';
 import { abilityTag, moduleTags, rich, shapeTag, styleTags } from './rich.js';
 import { drawPiece } from './renderer.js';
-import { createGhost, createIcon, createSign } from './sprites.js';
-import { getStats } from './stats.js';
+import { createGhost, createIcon } from './sprites.js';
 
 // Sammlung: je Kategorie ein Raster, darunter die Beschreibung des gewählten Eintrags.
 // Gesperrtes nennt seine Aufgabe. Neue Inhalte erscheinen über GROUPS von selbst.
 // Das Fenster ist immer gleich groß, nur das Raster scrollt. Daneben oder darunter läuft das Beispiel.
-// panel: Tabelle statt Beispiel, extra: was unter den Kacheln steht (Statistik bei den Runs)
 // still: Standbild statt Beispiel; wide: höheres Feld (Bosse)
 // tasks: Art in TASKS, wenn sie anders heißt als die Kategorie
 const $ = (id) => document.getElementById(id);
@@ -24,45 +22,6 @@ function shapeIcon(shape, cell = 8) {
   return canvas;
 }
 
-const STATS = ['wins', 'furthest', 'bestClear', 'bestRound', 'bestCombo', 'rows', 'fullClears', 'spins'];
-
-/** Bestwerte und Zähler, statt eines Beispiels. */
-function statsTable() {
-  const stats = getStats();
-  const list = document.createElement('dl');
-  list.className = 'summary stats-table';
-  list.append(...STATS.flatMap((id) => {
-    const dt = document.createElement('dt');
-    const dd = document.createElement('dd');
-    dt.textContent = t(`stats.${id}`);
-    dd.textContent = id === 'wins' ? `${stats.wins}/${stats.runs}` : stats[id];
-    return [dt, dd];
-  }));
-  return list;
-}
-
-/** Siege je Spielweise, unter den Arten des Runs. */
-function styleWins() {
-  const { styles } = getStats();
-  const box = document.createElement('div');
-  const title = document.createElement('h3');
-  const list = document.createElement('ul');
-  box.className = 'style-wins';
-  title.textContent = t('stats.styles');
-  list.append(...PLAYSTYLES.filter((id) => id !== 'generic').map((id) => {
-    const item = document.createElement('li');
-    const count = document.createElement('b');
-    item.className = styles[id] ? '' : 'none';
-    count.textContent = styles[id] ?? 0;
-    item.append(t(`style.${id}`), count);
-    return item;
-  }));
-  box.append(title, list);
-  return box;
-}
-
-const modeIcon = (id) => createSign(id, 24, 'yellow');
-
 const text = (prefix) => (id) => t(`${prefix}.${id}.text`);
 const moduleGroup = { tasks: 'modules', icon: (id) => createIcon('module', id, 32), name: 'module', text: text('module') };
 const GROUPS = {
@@ -71,8 +30,9 @@ const GROUPS = {
   helpers: { ids: Object.keys(MODULES).filter(isHelper), ...moduleGroup },
   shapes: { ids: Object.keys(SHAPES), icon: (id) => shapeIcon(id), still: (id) => shapeIcon(id, 32), name: 'shape', text: (id) => t('blocks', { n: shapeCells(id).length }) },
   bosses: { ids: Object.keys(BOSSES), icon: (id) => createGhost(id, 36), name: 'boss', text: (id) => t(`boss.${id}.more`).replace(/\b(I+) /g, '$1\u00a0'), wide: true },
-  modes: { ids: ['full', 'night'], icon: modeIcon, panel: statsTable, extra: styleWins, name: 'mode', text: text('mode') },
 };
+// Spielarten stehen im Menü „Neuer Run“, gemeldet werden sie wie alles andere
+const NEWS = { ...GROUPS, modes: { ids: Object.values(TASKS).flatMap((task) => task.modes ?? []), name: 'mode' } };
 
 let shown = 'abilities'; // gewählte Kategorie
 const picked = {}; // je Kategorie der gewählte Eintrag, sonst der erste
@@ -88,8 +48,7 @@ function drawDetail() {
   const group = GROUPS[shown];
   const task = openTask(shown, id);
   for (const tile of $('collection-list').querySelectorAll('.tile')) tile.setAttribute('aria-pressed', tile.dataset.id === id);
-  const still = group.panel?.() ?? (task ? '?' : group.still?.(id));
-  $('collection-still').classList.toggle('panel-still', Boolean(group.panel));
+  const still = task ? '?' : group.still?.(id);
   $('collection-still').hidden = !still;
   $('collection-still').replaceChildren(still ?? '');
   if (!still) playDemo(id, (stage) => $('collection-demo').append(stage));
@@ -157,12 +116,12 @@ export function drawCollection() {
   $('collection-tabs').replaceChildren(...Object.keys(GROUPS).map(tab));
   $('collection').dataset.kind = shown;
   $('collection').dataset.demo = GROUPS[shown].wide ? 'wide' : 'side';
-  $('collection-list').replaceChildren(...ids.map(tile), ...(GROUPS[shown].extra ? [GROUPS[shown].extra()] : []));
+  $('collection-list').replaceChildren(...ids.map(tile));
   drawDetail();
   $('collection-list').querySelector('[aria-pressed="true"]').scrollIntoView({ block: 'nearest' });
   markMore();
 }
 
 /** „Freigeschaltet: Sand, Nachbeben“ für die übergebenen Aufgaben. */
-export const unlockedNames = (tasks) => tasks.flatMap((task) => Object.entries(GROUPS)
+export const unlockedNames = (tasks) => tasks.flatMap((task) => Object.entries(NEWS)
   .flatMap(([kind, { name, ids, tasks: source = kind }]) => (TASKS[task][source] ?? []).filter((id) => ids.includes(id)).map((id) => t(`${name}.${id}`))));

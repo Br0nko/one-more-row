@@ -21,7 +21,8 @@ import { bindMenuKeys, forgetPlace } from './menukeys.js';
 import { moduleEntries } from './modules.js';
 import { createMusic } from './music.js';
 import { PALETTE } from './palette.js';
-import { choose, progress, runOptions, trackProgress } from './progress.js';
+import { runOptions, trackProgress } from './progress.js';
+import { drawNewRun } from './new-run.js';
 import { createRenderer } from './renderer.js';
 import { loadRun, saveRun } from './save.js';
 import { drawMap, drawReward } from './screens.js';
@@ -32,6 +33,7 @@ import boss from './songs/boss.js';
 import { sound } from './sound.js';
 import { createSign } from './sprites.js';
 import { getStats, newRecords, resetStats, startStats, trackStats } from './stats.js';
+import { drawStats } from './stats-view.js';
 import { bindGestures } from './touch.js';
 
 const LAB_COINS = 15; // damit das Sparschwein im Testmenü etwas tut
@@ -54,11 +56,10 @@ let run = loadRun(); // laufender Run, null in Runden aus dem Testmenü
 let state = run?.current ?? null; // Runde, die gerade auf dem Feld liegt
 const music = createMusic(arcade);
 const director = createDirector({ renderer, music });
-const SCREENS = ['start', 'howto', 'options', 'collection', 'lab', 'map', 'reward', 'shop', 'end']; // dazu 'game' ohne Karte davor
+const SCREENS = ['start', 'newrun', 'statistics', 'howto', 'options', 'collection', 'lab', 'map', 'reward', 'shop', 'end']; // dazu 'game' ohne Karte davor
 const PHASE_SCREEN = { map: 'map', round: 'game', reward: 'reward', shop: 'shop', won: 'end', lost: 'end' };
 let screen = 'start';
 let tab = 'game'; // offene Kategorie der Optionen
-let confirming = false; // „Laufenden Run verwerfen?“ steht auf der Taste
 let endTimer = 0;
 let lootFrom = 0; // ab wann die Beute anklickbar ist
 let skipFrom = Infinity; // ab wann eine Eingabe die Animation des besiegten Bosses abkürzt
@@ -114,7 +115,6 @@ function show(next) {
     lootFrom = performance.now() + LOOT_DELAY;
     forgetPlace();
   }
-  confirming = false;
   cancelKey();
   hideInfo();
   closeStock();
@@ -128,6 +128,8 @@ function show(next) {
   director.animate(next === 'game');
 
   if (next === 'start') drawStart();
+  else if (next === 'newrun') drawNewRun(Boolean(run) && running());
+  else if (next === 'statistics') drawStats();
   else if (next === 'howto') drawHowto();
   else if (next === 'options') drawOptions();
   else if (next === 'collection') drawCollection();
@@ -153,7 +155,7 @@ function show(next) {
 
   // Im Shop bekommt keine Taste den Fokus, damit eine gedrückte Leertaste nichts auslöst
   const focus = {
-    start: running() ? 'resume' : 'play', howto: 'howto-next', options: 'options-close', collection: 'collection-close', map: 'map-start', reward: run?.loot ? null : 'reward-next', end: 'restart',
+    start: running() ? 'resume' : 'play', newrun: 'newrun-start', statistics: 'stats-close', howto: 'howto-next', options: 'options-close', collection: 'collection-close', map: 'map-start', reward: run?.loot ? null : 'reward-next', end: 'restart',
   }[next];
   if (focus) $(focus).focus();
   else document.activeElement?.blur();
@@ -161,13 +163,7 @@ function show(next) {
 
 function drawStart() {
   $('resume').hidden = !running();
-  $('play').textContent = t(confirming ? 'newRunConfirm' : running() ? 'newRun' : 'play');
   $('play').classList.toggle('btn-main', !running());
-  $('mode').hidden = !progress.done.includes('firstWin');
-  for (const btn of document.querySelectorAll('[data-mode]')) {
-    btn.setAttribute('aria-pressed', btn.dataset.mode === progress.mode);
-  }
-  $('night').checked = progress.night;
 }
 
 function drawOptions() {
@@ -315,7 +311,7 @@ function toggleMenu() {
   if (closeStock()) return;
   director.skip();
   if (screen === 'start' && running()) resume();
-  else if (['howto', 'options', 'collection', 'lab', 'map', 'shop', 'end'].includes(screen)) show('start');
+  else if (['newrun', 'statistics', 'howto', 'options', 'collection', 'lab', 'map', 'shop', 'end'].includes(screen)) show('start');
   else if (screen === 'game' && state.status === 'playing') show('start');
 }
 
@@ -398,21 +394,13 @@ $('howto-back').addEventListener('click', () => turnPage(-1));
 $('howto-next').addEventListener('click', () => {
   if (!turnPage(1)) show('start');
 });
+$('stats-open').addEventListener('click', () => show('statistics'));
+$('stats-close').addEventListener('click', () => show('start'));
 $('collection-open').addEventListener('click', () => show('collection'));
 $('collection-close').addEventListener('click', () => show('start'));
-for (const btn of document.querySelectorAll('[data-mode]')) {
-  btn.addEventListener('click', () => {
-    choose({ mode: btn.dataset.mode });
-    drawStart();
-  });
-}
-$('night').addEventListener('change', (e) => choose({ night: e.target.checked }));
-$('play').addEventListener('click', () => {
-  if (run && running() && !confirming) {
-    confirming = true;
-    drawStart();
-  } else newRun();
-});
+$('play').addEventListener('click', () => show('newrun'));
+$('newrun-start').addEventListener('click', newRun);
+$('newrun-back').addEventListener('click', () => show('start'));
 $('resume').addEventListener('click', resume);
 $('map-start').addEventListener('click', () => {
   setRun(startRound(run));

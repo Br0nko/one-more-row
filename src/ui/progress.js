@@ -1,8 +1,12 @@
-import { decodeProgress, encodeProgress, newlyDone, poolFor, TASKS } from '../core/unlocks.js';
+import { MODES } from '../core/run.js';
+import { decodeProgress, encodeProgress, isOpen, newlyDone, poolFor, TASKS } from '../core/unlocks.js';
 import { readLog } from './log.js';
 
 // Fortschritt über alle Runs hinweg: erfüllte Aufgaben und die gewählte Art des Runs.
 const KEY = 'one-more-row.progress';
+/** Zusätze eines Runs, an oder aus; heißen wie die Option in createRun(). */
+export const EXTRAS = ['night'];
+const extras = (isOn) => Object.fromEntries(EXTRAS.map((id) => [id, isOn(id)]));
 
 /** Was das Protokoll älterer Runs sicher belegt. */
 export function tasksFromLog(runs) {
@@ -28,7 +32,7 @@ function load() {
   const done = Array.isArray(stored?.done)
     ? Object.keys(TASKS).filter((id) => stored.done.includes(id))
     : tasksFromLog(readLog());
-  return { done, mode: stored?.mode === 'full' ? 'full' : 'short', night: stored?.night === true };
+  return { done, mode: Object.hasOwn(MODES, stored?.mode ?? '') ? stored.mode : 'short', ...extras((id) => stored?.[id] === true) };
 }
 
 /** Nur über die Funktionen unten ändern. */
@@ -51,12 +55,12 @@ export function trackProgress(run, events) {
 
 /** Optionen für createRun(): gewählte Art und das freigeschaltete Angebot. */
 export function runOptions() {
-  const free = progress.done.includes('firstWin');
-  return { mode: free ? progress.mode : 'short', night: free && progress.night, pool: poolFor(progress.done) };
+  const free = (id) => isOpen('modes', id, progress.done);
+  return { mode: free(progress.mode) ? progress.mode : 'short', ...extras((id) => free(id) && progress[id]), pool: poolFor(progress.done) };
 }
 
 /** Vergisst alle Freischaltungen und die gewählte Art des Runs. */
-export const resetProgress = () => change({ done: [], mode: 'short', night: false });
+export const resetProgress = () => change({ done: [], mode: 'short', ...extras(() => false) });
 
 export const progressCode = () => encodeProgress(progress.done);
 
