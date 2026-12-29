@@ -14,13 +14,20 @@ const REPLACED = {
   supplier: 'moduleSupplier', beams: 'series', stairs: 'homeShape', smallParts: 'cornerstone', prism: 'resonance', ink: 'resonance',
 };
 
+/** Seit Version 9 gibt es Geduld statt Eindrehen. */
+const PATIENCE = { vice: 'boiler', gearing: 'longBreath', torque: 'floodgate', thread: 'spring' };
+function addPatience(run) {
+  const next = JSON.parse(JSON.stringify(run), (_, value) => (typeof value === 'string' && Object.hasOwn(PATIENCE, value) ? PATIENCE[value] : value));
+  return { ...next, version: RUN_VERSION, current: next.current && { waited: 0, ...next.current } };
+}
+
 const OLD_LEVEL = { wall: 1, blackout: 2, fuse: 2 };
 function addLevels(current) {
   const { mild, ...config } = current.config;
   return {
     holds: 0, drawn: 0, ...current,
     config: {
-      scrapRows: 0, holds: null, rustEvery: 0, pressEvery: 0, wallCols: config.wall ? 1 : 0, level: OLD_LEVEL[current.boss] ?? (mild ? 1 : 2), ...config,
+      scrapRows: 0, scrapGaps: null, holds: null, rustEvery: 0, pressEvery: 0, wallCols: config.wall ? 1 : 0, level: OLD_LEVEL[current.boss] ?? (mild ? 1 : 2), ...config,
     },
   };
 }
@@ -28,9 +35,11 @@ function addLevels(current) {
 /** Version 1 kannte nur den kurzen Run ohne Zusatzwerte je Runde, Version 2 noch keine Beute,
  * bis Version 4 bestand der Shop nicht aus vier Karten. Version 5 hatte einen Lieferanten für alles und keine Helfer ohne Platz.
  * Bis Version 6 gab es Balkenwerk, Treppenhaus, Kleinteile, Prisma und Tinte; dafür kommt etwas Ähnliches.
- * Ein offener Shop bekommt ein neues Angebot. Bis Version 7 hatten Bosse keine Stufen: Eine laufende Runde behält ihre Werte. */
+ * Ein offener Shop bekommt ein neues Angebot. Bis Version 7 hatten Bosse keine Stufen: Eine laufende Runde behält ihre Werte.
+ * Bis Version 8 gab es die Spielweise Eindrehen. */
 export function upgrade(run) {
-  if (run?.version === 7) return { ...run, version: RUN_VERSION, current: run.current && addLevels(run.current) };
+  if (run?.version === 8) return addPatience(run);
+  if (run?.version === 7) return addPatience({ ...run, current: run.current && addLevels(run.current) });
   if (![1, 2, 3, 4, 5, 6].includes(run?.version)) return run;
   const next = {
     loot: null,
@@ -44,7 +53,7 @@ export function upgrade(run) {
       reward: next.reward && { pennies: 0, ...next.reward },
     });
   }
-  const renamed = (id) => REPLACED[id] ?? id;
+  const renamed = (id) => REPLACED[id] ?? PATIENCE[id] ?? id;
   next.modules = next.modules.map(renamed);
   if (next.pool) next.pool = poolFor(progress.done);
   if (next.reward) next.reward = { interest: 0, ...next.reward };
@@ -56,7 +65,7 @@ export function upgrade(run) {
     };
   }
   if (run.shop) next.shop = { rerolls: run.shop.rerolls, bought: run.shop.bought ?? 0, offers: offersFor(next, run.shop.rerolls) };
-  return next;
+  return addPatience(next);
 }
 
 function valid(run) {

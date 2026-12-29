@@ -54,7 +54,7 @@ export const TASKS = {
   },
   shopping: { modules: ['regular', 'showcase'], met: ({ run }) => (run.shop?.bought ?? 0) >= 3 },
   fullClear: { modules: ['spotless'], met: ({ cleared }) => hasStep(cleared, 'fullClear') },
-  spinClear: { modules: ['torque'], met: ({ cleared }) => hasStep(cleared, 'spin') },
+  spinClear: { modules: ['floodgate'], met: ({ cleared }) => hasStep(cleared, 'spin') },
   bigBlast: { modules: ['chain'], met: ({ blasted }) => (blasted?.blocks.length ?? 0) >= 3 },
   twoCurses: {
     modules: ['coven'],

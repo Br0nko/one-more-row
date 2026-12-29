@@ -21,7 +21,11 @@ const row = (ability) => [{ visible: LOW, rows: [REST, '####....'], pieces: [{ s
 const tall = Array(4).fill('####.###');
 const waves = { rows: [REST, '####....', '####....'], script: [...place, ...place] };
 const sweep = { visible: LOW, rows: ['######..', '######..'], script: ['right', 'right', 'right', 'drop'] };
-const twist = { visible: LOW, rows: ['....####', '##...###', '###.####'], script: ['rotateCcw', 'sink', 'rotateCcw', 'drop'] };
+// vier Steine ohne Räumung, der fünfte räumt zwei Reihen
+const patience = {
+  rows: [], pieces: [...Array(3).fill({ shape: 'square' }), { shape: 'bar' }, { shape: 'square' }],
+  script: ['left', 'left', 'left', 'drop', 'left', 'drop', 'right', 'drop', 'left', 'left', 'drop', 'right', 'right', 'right', 'drop'],
+};
 
 /** Ein Beispiel je Fähigkeit, für die Sammlung. */
 const ABILITY_SCENES = {
@@ -57,7 +61,10 @@ const ABILITY_SCENES = {
   impact: [{ visible: LOW, rows: ['.......#', ...tall], pieces: [{ shape: 'bar', ability: 'impact' }], script: ['rotateCw', 'drop'] }],
   spark: [{ visible: LOW, ...waves, pieces: [{ shape: 'bar' }, { shape: 'bar', ability: 'spark' }] }],
   wax: [{ ...sweep, pieces: [{ shape: 'square', ability: 'wax' }] }],
-  thread: [{ ...twist, pieces: [{ shape: 'fork', ability: 'thread' }] }],
+  spring: [{
+    visible: LOW, rows: ['##......'], pieces: [{ shape: 'bar' }, { shape: 'square' }, { shape: 'square', ability: 'spring' }],
+    script: ['drop', 'left', 'left', 'left', 'drop', 'right', 'right', 'right', 'drop'],
+  }],
   lead: [{ visible: LOW, rows: [REST, '####....'], pieces: [{ shape: 'bar', ability: 'lead' }], script: ['stuck', ...place] }],
 };
 
@@ -83,7 +90,7 @@ const MODULE_SCENES = {
   ...Object.fromEntries(['metronome', 'echo', 'greenWave'].map((id) => [id, modRow(id, { ...waves, pieces: [{ shape: 'bar' }, { shape: 'bar' }] })])),
   ...Object.fromEntries(['broom', 'spotless'].map((id) => [id, modRow(id, { ...sweep, pieces: [{ shape: 'square' }] })])),
   nearly: modRow('nearly'),
-  ...Object.fromEntries(['vice', 'gearing', 'torque'].map((id) => [id, modRow(id, { ...twist, pieces: [{ shape: 'fork' }] })])),
+  ...Object.fromEntries(['boiler', 'longBreath', 'floodgate'].map((id) => [id, modRow(id, patience)])),
   savings: modRow('savings', { info: 'coins', config: { coins: 15 } }),
   interest: modRow('interest', { info: 'coins', config: { coins: 15, target: 40 } }),
   ...Object.fromEntries(['sandcastle', 'dune', 'aftershock'].map((id) => [id, modRow(id, {
@@ -165,10 +172,10 @@ export const SCENES = {
     boss: 'toll', config: { level: 2 }, rows: [REST, '#######.', '#######.', '#######.', '#######.'], pieces: [{ shape: 'bar' }],
     script: ['rotateCw', 'right', 'right', 'right', 'drop'],
   }],
-  // drei Reihen Schrott räumen, nur die eigenen Blöcke bringen Punkte
+  // die obere Reihe verdeckt die Lücken der unteren, nur die eigenen Blöcke bringen Punkte
   scrap: [{
-    boss: 'scrap', blocks: { s: { scrap: true } }, rows: ['sssss.ss', 'sss.ssss', 'sss.ssss'], pieces: [{ shape: 'bar' }, { shape: 'bar' }],
-    script: ['rotateCw', 'right', 'drop', 'rotateCw', 'left', 'drop'],
+    boss: 'scrap', blocks: { s: { scrap: true } }, rows: ['s.ssss.s', 'ssss.sss'], pieces: [{ shape: 'bar' }, { shape: 'bar' }, { shape: 'bar' }],
+    script: ['rotateCw', 'left', 'left', 'left', 'drop', 'rotateCw', 'right', 'right', 'drop', 'rotateCw', 'drop'],
   }],
   // das letzte Mal halten, danach ist Schluss
   warden: [{

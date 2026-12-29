@@ -13,6 +13,7 @@ export const DEFAULTS = Object.freeze({
   wallCols: 0,
   tollRows: [],
   scrapRows: 0,
+  scrapGaps: null, // [wenigste, meiste] Lücken je Reihe
   holds: null, // so oft darf man halten, null = beliebig
   rustEvery: 0, // jeder so vielte Stein ist nicht drehbar
   pressEvery: 0, // nach so vielen Steinen sinkt die Decke

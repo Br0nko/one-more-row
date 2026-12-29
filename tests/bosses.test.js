@@ -60,13 +60,22 @@ test('Stromausfall: 2, 1 oder kein Stein ist zu sehen', () => {
   }
 });
 
-test('Schrottplatz: Reihen mit je einer Lücke, ohne Punkte, für den Multi zählen sie', () => {
+test('Schrottplatz: Reihen mit zufälligen Lücken, nie direkt neben- oder übereinander, ohne Punkte, für den Multi zählen sie', () => {
   for (const [level, rows] of [[1, 2], [2, 3], [3, 5]]) {
-    const { state } = createRound({ seed: 9, boss: 'scrap', level });
-    const filled = state.board.filter((row) => row.some(Boolean));
-    assert.equal(filled.length, rows);
-    assert.ok(filled.every((row) => row.filter(Boolean).length === 7 && row.filter(Boolean).every((b) => b.scrap)));
-    assert.deepEqual(state.board, createRound({ seed: 9, boss: 'scrap', level }).state.board);
+    const counts = new Set();
+    for (let seed = 1; seed <= 60; seed++) {
+      const { board } = createRound({ seed, boss: 'scrap', level }).state;
+      assert.deepEqual(board, createRound({ seed, boss: 'scrap', level }).state.board);
+      const filled = board.filter((row) => row.some(Boolean));
+      assert.equal(filled.length, rows);
+      assert.ok(filled.flat().every((block) => !block || block.scrap));
+      const gaps = filled.map((row) => row.flatMap((block, x) => (block ? [] : [x])));
+      gaps.forEach((xs, i) => {
+        counts.add(xs.length);
+        assert.ok(!xs.some((x) => xs.includes(x + 1) || gaps[i - 1]?.includes(x)));
+      });
+    }
+    assert.deepEqual([...counts].sort(), [1, 2, 3]);
   }
   const s = roundWith(['bar', 'square'], { target: 9999, modules: ['polish'] });
   const board = boardFrom(['#######.', '#######.']).map((row) => row.map((b) => b && { ...b, scrap: true }));
@@ -121,7 +130,7 @@ test('Stufe: gleichmäßig über den Run verteilt', () => {
 
 test('Alte Runs: Eine laufende Bossrunde behält ihre Werte', () => {
   const run = startRound({ ...createRun({ seed: 1 }), round: 2, bosses: ['toll', 'wall', 'blackout'] });
-  const { level, scrapRows, holds, rustEvery, pressEvery, wallCols, ...config } = run.current.config;
+  const { level, scrapRows, scrapGaps, holds, rustEvery, pressEvery, wallCols, ...config } = run.current.config;
   const { holds: _, drawn, ...current } = run.current;
   const next = upgrade({ ...run, version: 7, current: { ...current, config: { ...config, mild: true } } });
   assert.deepEqual(next.current.config, run.current.config);

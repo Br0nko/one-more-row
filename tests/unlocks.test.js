@@ -22,9 +22,9 @@ const win = (run, placed = 5) => playRun({ ...run, current: { ...run.current, pl
 
 test('Alles ist entweder von Anfang an offen oder durch genau eine Aufgabe erreichbar', () => {
   const start = poolFor([]);
-  assert.deepEqual(start.abilities, ['crystal', 'lead', 'mirror', 'ember', 'impact', 'spark', 'wax', 'thread', 'resonance', 'bomb']);
+  assert.deepEqual(start.abilities, ['crystal', 'lead', 'mirror', 'ember', 'impact', 'spark', 'wax', 'spring', 'resonance', 'bomb']);
   assert.deepEqual(start.modules, ['cornerstone', 'polish', 'talent', 'tower', 'bulk', 'heavyLoad', 'metronome', 'echo', 'greenWave',
-    'broom', 'nearly', 'vice', 'gearing', 'savings', 'interest', 'homeShape', 'homeColor', 'recycler', 'blaster', 'freeRoll', 'guidepost',
+    'broom', 'nearly', 'boiler', 'longBreath', 'savings', 'interest', 'homeShape', 'homeColor', 'recycler', 'blaster', 'freeRoll', 'guidepost',
     'stoneSupplier', 'colorSupplier', 'moduleSupplier', 'abilitySupplier', 'removeSupplier', 'extension', 'attic']);
   assert.deepEqual(start.shapes, ['splinter', 'corner', 'cross']);
   const full = poolFor(ALL);

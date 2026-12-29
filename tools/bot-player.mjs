@@ -97,7 +97,7 @@ export const STYLES = {
   'Große Räumung': { modules: ['jackpot', 'heavyLoad', 'bulk'], abilities: ['impact', 'crystal', 'ember'] },
   Combo: { modules: ['greenWave', 'metronome', 'echo'], abilities: ['spark', 'crystal', 'ember'] },
   Leergeräumt: { modules: ['spotless', 'nearly', 'broom'], abilities: ['wax', 'crystal', 'ember'] },
-  Eindrehen: { modules: ['torque', 'vice', 'gearing'], abilities: ['thread', 'crystal', 'ember'] },
+  Geduld: { modules: ['floodgate', 'boiler', 'longBreath'], abilities: ['spring', 'crystal', 'ember'] },
   Gold: { modules: ['piggy', 'savings', 'interest'], abilities: ['penny', 'crystal', 'ember'], reserve: 8 },
   Form: { modules: ['sorted', 'homeShape', 'series'], abilities: ['twin', 'crystal', 'ember'], shapes: ['bar'] },
   Farbe: { modules: ['dyed', 'homeColor', 'mono'], abilities: ['resonance', 'crystal', 'ember'], paint: true },

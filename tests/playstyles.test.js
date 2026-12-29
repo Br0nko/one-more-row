@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ABILITIES, isHelper, leadingStyles, MODULES, PLAYSTYLES, weightOf } from '../src/core/effects.js';
-import { createRun, interestOf } from '../src/core/run.js';
+import { createRun, interestOf, startRound } from '../src/core/run.js';
 import { createOffers, PRICES } from '../src/core/shop.js';
 import de from '../src/lang/de.js';
 import en from '../src/lang/en.js';
@@ -67,10 +67,32 @@ test('Leergeräumt: Besenrein nur bei leerem Feld, Fast leer bis 6 Blöcke', () 
   assert.deepEqual(at(['###.....', '####....']), []);
 });
 
-test('Eindrehen: ohne Drehung in die Lücke gibt es nichts', () => {
-  const modules = ['vice', 'gearing', 'torque'];
-  assert.deepEqual(steps(SCENES.vice[0], modules).steps, [['vice', 80], ['gearing', 100], ['torque', 3]]);
+test('Geduld: Steine ohne Räumung zählen für die nächste, danach beginnt es bei null', () => {
+  const modules = ['boiler', 'longBreath', 'floodgate'];
+  const { state, steps: found } = steps(SCENES.boiler[0], modules);
+  assert.deepEqual(found, [['boiler', 60], ['longBreath', 80], ['floodgate', 2]]);
+  assert.equal(state.waited, 0);
   assert.deepEqual(steps(SCENES.nearly[0], modules).steps, []);
+  const after = (waited) => {
+    const base = setUp({ ...SCENES.nearly[0], pieces: [{ shape: 'bar', ability: 'spring' }], modules });
+    return play({ ...base, waited }, 'right', 'right', 'drop').events.find((e) => e.type === 'cleared').steps.filter((s) => s.id).map((s) => s.value);
+  };
+  assert.deepEqual([after(1), after(3), after(20)], [[20, 15], [60, 45, 1], [100, 120, 80, 5]]);
+  assert.equal(play(setUp(SCENES.boiler[0]), 'left', 'left', 'left', 'drop').state.waited, 1);
+});
+
+test('ein Run aus Version 8 bekommt Geduld statt Eindrehen, auch mitten in Runde und Shop', () => {
+  const run = startRound(createRun({ seed: 3 }));
+  const { waited, ...current } = run.current;
+  const old = {
+    ...run, version: 8, modules: ['vice', 'torque'], pool: { ...run.pool, modules: ['gearing', 'bulk'], abilities: ['thread'] },
+    deck: run.deck.map((p, i) => (i ? p : { ...p, ability: 'thread' })), current: { ...current, modules: ['vice', 'torque'] },
+    shop: { rerolls: 0, bought: 0, offers: [{ kind: 'module', id: 'gearing', price: 5, sold: false }] },
+  };
+  const next = upgrade(old);
+  assert.equal(next.version, run.version);
+  assert.deepEqual([next.modules, next.current.modules, next.pool.modules, next.pool.abilities], [['boiler', 'floodgate'], ['boiler', 'floodgate'], ['longBreath', 'bulk'], ['spring']]);
+  assert.deepEqual([next.deck[0].ability, next.shop.offers[0].id, next.current.waited], ['spring', 'longBreath', 0]);
 });
 
 test('Nachhall: halbe Punkte der vorigen Räumung, nur direkt danach', () => {

@@ -45,7 +45,7 @@ function setups() {
   const painted = createStarterDeck().map((p, i) => (i < 7 ? { ...p, color: 'pink' } : p)); // 8 von 14 pink
   const bars = deckWith([], [['bar', null], ['bar', null], ['bar', null]]);
   const fitting = {
-    big: deckWith(four('impact')), combo: deckWith(four('spark')), clean: deckWith(four('wax')), spin: deckWith(four('thread')),
+    big: deckWith(four('impact')), combo: deckWith(four('spark')), clean: deckWith(four('wax')), patience: deckWith(four('spring')),
     gold: deckWith(four('penny')), shape: bars, color: painted, sand: deckWith(four('sand')), bomb: deckWith(four('bomb')), curse: deckWith(four('curse')),
   };
   for (const [style, deck] of Object.entries(fitting)) {

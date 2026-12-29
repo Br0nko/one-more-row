@@ -169,7 +169,7 @@ export function createDirector({ renderer, music }) {
         count = { from: hud.score, to: sequence.after.score, start: now };
         hud = { ...hud, combo: sequence.after.combo };
         music.setCombo(hud.combo);
-        shown = { ...shown, charge: 0, blasts: 0 };
+        shown = { ...shown, charge: 0, blasts: 0, waited: 0 };
         drawModules(shown);
         break;
       }
@@ -287,7 +287,7 @@ export function createDirector({ renderer, music }) {
         onDone();
       } else {
         // Feld mit gelandetem Stein, Zahlen noch auf altem Stand
-        shown = { ...after, board: landed.board, active: null, charge: before.charge, blasts: before.blasts, fuse: fuseInfo(before), press: pressInfo(before) };
+        shown = { ...after, board: landed.board, active: null, charge: before.charge, blasts: before.blasts, waited: events.some((e) => e.type === 'cleared') ? before.waited : after.waited, fuse: fuseInfo(before), press: pressInfo(before) };
         hud = { score: before.score, combo: before.combo };
         count = null;
         drawHud(shown, hud);

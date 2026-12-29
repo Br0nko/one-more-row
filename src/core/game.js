@@ -1,5 +1,5 @@
 import {
-  clearRows, fits, fullRows, placeBlocks, neighbours, removeBlocks, stackHeight,
+  clearRows, fits, fullRows, placeBlocks, removeBlocks, stackHeight,
 } from './board.js';
 import { BOSSES, startBoard } from './bosses.js';
 import { DEFAULTS } from './config.js';
@@ -41,6 +41,7 @@ export function createRound({ seed, deck = createStarterDeck(), modules = [], bo
     combo: 0, // Combo-Schritte in Folge
     charge: 0, // gesprengte Punkte für die nächste Räumung (Recycler)
     blasts: 0, // gesprengte Blöcke für die nächste Räumung (Kettenreaktion)
+    waited: 0, // Steine seit der letzten Räumung (Geduld)
     echo: 0, // Punkte der vorigen Räumung, solange die Combo läuft (Nachhall)
     bestCombo: 0,
     modules,
@@ -259,7 +260,7 @@ function drop(state) {
     const spun = isSpun(state.board, landed);
     const facts = {
       board, remaining, height: stackHeight(board), deckSize: state.deck.length, deck: state.deck,
-      shape: piece.shape, ability: block.ability, placed, spun, touching: neighbours(state.board, landedCells).length,
+      shape: piece.shape, ability: block.ability, placed, waited: state.waited,
       charge, blasts, echo: state.combo > 0 ? state.echo : 0,
       left: stonesLeft({ ...state, placed }), coins: state.purse + bonusCoins,
     };
@@ -287,6 +288,7 @@ function drop(state) {
 
   const next = {
     ...state, board, score, combo, charge, blasts, echo, placed, extra, bonusCoins,
+    waited: rows.length > 0 ? 0 : state.waited + 1,
     bestCombo: Math.max(state.bestCombo, combo),
     active: null, holdUsed: false,
   };

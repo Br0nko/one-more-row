@@ -9,7 +9,7 @@ export const PRICES = {
     bulk: 5, heavyLoad: 5, jackpot: 8,
     metronome: 5, echo: 5, greenWave: 7,
     broom: 4, nearly: 5, spotless: 6,
-    vice: 4, gearing: 5, torque: 6,
+    boiler: 5, longBreath: 5, floodgate: 8,
     savings: 5, interest: 5, piggy: 7,
     homeShape: 5, series: 4, sorted: 7,
     homeColor: 5, mono: 4, dyed: 7,
@@ -21,7 +21,7 @@ export const PRICES = {
   },
   abilities: {
     crystal: 4, battery: 4, contrast: 4, lead: 3, mirror: 3, refill: 3, ember: 6,
-    impact: 3, spark: 3, wax: 3, thread: 3, penny: 3, twin: 3, resonance: 3, sand: 3, bomb: 3, curse: 6,
+    impact: 3, spark: 3, wax: 3, spring: 3, penny: 3, twin: 3, resonance: 3, sand: 3, bomb: 3, curse: 6,
   },
   shapes: { splinter: 2, corner: 3, longBar: 5 }, // ohne Fähigkeit
   plain: 2, // Grundform ohne Fähigkeit

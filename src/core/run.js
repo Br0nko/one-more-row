@@ -10,7 +10,7 @@ import { blockedReason, createLoot, createOffers, needsPiece, priceOf, PRICES } 
 // Alle Zufallswerte leiten sich aus seed, Etappe und Runde ab. Neu würfeln im Shop
 // ändert deshalb nicht die Steinfolge der nächsten Runde.
 
-export const RUN_VERSION = 8;
+export const RUN_VERSION = 9;
 
 /** Punkteziele je Etappe; die letzte Runde jeder Etappe ist ein Boss. */
 export const STAGES = [[500, 700, 800], [1000, 1200, 1500], [1800, 2200, 2700]];

@@ -29,7 +29,7 @@ test('jeder Boss hat ein Beispiel, das seine Störung zeigt', () => {
   assert.deepEqual(results('wall'), [35, 70]); // 7 breite Reihen, die zweite mit Combo
   assert.deepEqual(results('toll'), [320]); // statt 640
   assert.deepEqual(results('fuse'), [240, 80]); // danach fehlt der Verstärker
-  assert.deepEqual(results('scrap'), [5, 30]); // nur die eigenen Blöcke zahlen
+  assert.deepEqual(results('scrap'), [10, 10]); // nur die eigenen Blöcke zahlen, die zweite Räumung mit Combo
   assert.deepEqual(sceneFrames(SCENES.warden[0]).slice(0, 2).map((f) => holdsLeft(f.state)), [1, 0]);
   assert.ok(sceneFrames(SCENES.rust[0]).some((f) => f.stuck));
   assert.deepEqual([...new Set(sceneFrames(SCENES.press[0]).map((f) => pressInfo(f.state).rows))], [0, 1]);
@@ -38,7 +38,7 @@ test('jeder Boss hat ein Beispiel, das seine Störung zeigt', () => {
 
 test('jede Fähigkeit hat ein Beispiel, das ihre Wirkung zeigt', () => {
   const step = (id, source = id) => SCENES[id].flatMap(sceneFrames).map((f) => f.tally?.step).find((s) => s?.id === source)?.value;
-  const values = { crystal: 120, ember: 4, resonance: 80, curse: 1.5, battery: 20, twin: 80, contrast: 60, lead: 60, impact: 100, spark: 50, wax: 100, thread: 80 };
+  const values = { crystal: 120, ember: 4, resonance: 80, curse: 1.5, battery: 20, twin: 80, contrast: 60, lead: 60, impact: 100, spark: 50, wax: 100, spring: 40 };
   for (const [id, value] of Object.entries(values)) assert.equal(step(id), value, id);
   assert.equal(step('mirror', 'crystal'), 120);
   assert.deepEqual([...results('bomb'), ...results('sand')], [40, 40]);
@@ -51,7 +51,7 @@ test('jedes wertende Modul hat ein Beispiel, das seine Wirkung zeigt', () => {
   const values = {
     cornerstone: 30, polish: 16, talent: 60, rainbow: 40, tower: 60, finalSprint: 80, slimDeck: 45, amplifier: 2,
     bulk: 120, heavyLoad: 120, jackpot: 2, metronome: 40, echo: 20, greenWave: 2, broom: 100, nearly: 60, spotless: 5,
-    vice: 80, gearing: 100, torque: 3, savings: 75, piggy: 3, homeShape: 40, series: 50, sorted: 3,
+    boiler: 60, longBreath: 80, floodgate: 2, savings: 75, piggy: 3, homeShape: 40, series: 50, sorted: 3,
     homeColor: 40, mono: 60, dyed: 3, sandcastle: 30, dune: 60, recycler: 30, blaster: 60, chain: 2, ritual: 40, coven: 3,
   };
   for (const [id, value] of Object.entries(values)) {

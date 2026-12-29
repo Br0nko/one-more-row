@@ -10,12 +10,12 @@ import { MODULE_SLOTS } from './config.js';
 //   'points' addiert Punkte, 'multi' addiert Multi, 'times' multipliziert Multi.
 // ctx: removed, rows, combo, points, multi sowie facts (siehe game.js):
 //   board ist das Feld nach dem Landen, aber vor dem Räumen, remaining die Blöcke danach, deck das Deck,
-//   shape, ability und placed gehören zum gelandeten Stein (ability nach dem Spiegeln), spun: er ist eingedreht,
-//   touching: Blöcke, an die er dabei stößt, echo: Punkte der vorigen Räumung in Folge, charge und blasts:
+//   shape, ability und placed gehören zum gelandeten Stein (ability nach dem Spiegeln),
+//   waited: Steine ohne Räumung direkt davor (Geduld), echo: Punkte der vorigen Räumung in Folge, charge und blasts:
 //   Punkte und Zahl gesprengter Blöcke seit der letzten Räumung. paid sind die geräumten Blöcke,
 //   die Punkte geben (Zöllner).
 
-export const PLAYSTYLES = ['generic', 'big', 'combo', 'clean', 'spin', 'gold', 'shape', 'color', 'sand', 'bomb', 'curse'];
+export const PLAYSTYLES = ['generic', 'big', 'combo', 'clean', 'patience', 'gold', 'shape', 'color', 'sand', 'bomb', 'curse'];
 
 const CRYSTAL_POINTS = 30;
 const RESONANCE_POINTS = 20;
@@ -34,6 +34,13 @@ const NEARLY_BLOCKS = 6;
 const HEAVY_ROWS = 3;
 const MAX_BLAST_MULTI = 8;
 const MAX_SAVINGS = 100;
+const BOILER_POINTS = 15; // je Stein ohne Räumung, wie die nächsten Werte auch
+const MAX_BOILER = 120;
+const BREATH_FROM = 4;
+const STONES_PER_MULTI = 2;
+const MAX_FLOOD = 5;
+const SPRING_POINTS = 20;
+const MAX_SPRING = 100;
 
 // Wie oft ein Modul angeboten wird
 const GENERIC_WEIGHT = 2; // hilft jedem Build
@@ -99,10 +106,7 @@ export const ABILITIES = {
   impact: { style: 'big', onClear: ({ rows }) => points(25 * rows) },
   spark: { style: 'combo', onClear: ({ combo }) => points(combo >= 2 ? 25 * combo : 0) },
   wax: { style: 'clean', onClear: ({ remaining }) => points(remaining === 0 ? 100 : 0) },
-  thread: {
-    style: 'spin',
-    onClear: ({ stoneBlocks, spun, placed }) => points(spun && stoneBlocks[0].block.stone === placed ? 80 : 0),
-  },
+  spring: { style: 'patience', onClear: ({ waited }) => points(Math.min(MAX_SPRING, SPRING_POINTS * waited)) },
   penny: { style: 'gold', coins: 1 },
   twin: {
     style: 'shape',
@@ -162,10 +166,10 @@ export const MODULES = {
   broom: { style: 'clean', onClear: ({ remaining }) => points(remaining === 0 ? 100 : 0) },
   nearly: { style: 'clean', onClear: ({ remaining }) => points(remaining <= NEARLY_BLOCKS ? 60 : 0) },
   spotless: { style: 'clean', rare: true, onClear: ({ remaining }) => multi(remaining === 0 ? 5 : 0) },
-  // Eindrehen
-  vice: { style: 'spin', onClear: ({ spun }) => points(spun ? 80 : 0) },
-  gearing: { style: 'spin', onClear: ({ spun, touching }) => points(spun ? 20 * touching : 0) },
-  torque: { style: 'spin', rare: true, onClear: ({ spun }) => multi(spun ? 3 : 0) },
+  // Geduld
+  boiler: { style: 'patience', onClear: ({ waited }) => points(Math.min(MAX_BOILER, BOILER_POINTS * waited)) },
+  longBreath: { style: 'patience', onClear: ({ waited }) => points(waited >= BREATH_FROM ? 80 : 0) },
+  floodgate: { style: 'patience', rare: true, onClear: ({ waited }) => multi(Math.min(MAX_FLOOD, Math.floor(waited / STONES_PER_MULTI))) },
   // Gold
   savings: { style: 'gold', onClear: ({ coins }) => points(Math.min(MAX_SAVINGS, 5 * coins)) },
   interest: { style: 'gold', interest: { per: 5, max: 3 } },

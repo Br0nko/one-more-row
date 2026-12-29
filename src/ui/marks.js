@@ -22,7 +22,7 @@ export function splitMarks(text, patterns, cap) {
 /** Was eine Fähigkeit beeinflusst; bestimmt die Farbe ihres Tags. Ohne Eintrag bleibt er neutral. */
 export const ABILITY_KIND = {
   crystal: 'points', resonance: 'points', battery: 'points',
-  lead: 'points', twin: 'points', contrast: 'points', impact: 'points', spark: 'points', wax: 'points', thread: 'points',
+  lead: 'points', twin: 'points', contrast: 'points', impact: 'points', spark: 'points', wax: 'points', spring: 'points',
   ember: 'multi', curse: 'multi',
   penny: 'coins', refill: 'stones',
 };

@@ -1,3 +1,4 @@
+import { MODULES } from '../core/effects.js';
 import { fuseInfo } from '../core/game.js';
 import { bossName, bossText, t } from './i18n.js';
 import { mark, rich } from './rich.js';
@@ -7,6 +8,10 @@ import { createGhost, createIcon } from './sprites.js';
 const $ = (id) => document.getElementById(id);
 let drawn = '';
 
+/** Module, die bis zur nächsten Räumung etwas ansammeln, und was sie gerade brächten: { op, value } */
+const STORING = ['recycler', 'chain', 'boiler', 'longBreath', 'floodgate'];
+const storedOf = (id, { charge, blasts, waited }) => (STORING.includes(id) ? MODULES[id].onClear({ charge, blasts, waited })[0] : undefined);
+
 /** Während der Auswertung zeigt state.fuse noch den Kurzschluss von vor dem Ablegen. */
 const fuseOf = (state) => ('fuse' in state ? state.fuse : fuseInfo(state));
 
@@ -14,7 +19,7 @@ const fuseOf = (state) => ('fuse' in state ? state.fuse : fuseInfo(state));
 const fuseNote = (fuse, i) => (i === fuse?.off ? ` · ${t('fuseOff')}` : i === fuse?.next ? ` · ${t('fuseNext', { n: fuse.left })}` : '');
 
 export function drawModules(state) {
-  const { modules, charge, blasts, boss, config } = state;
+  const { modules, boss, config } = state;
   const fuse = fuseOf(state);
   // Nur bei Änderungen neu aufbauen, damit laufende Animationen nicht abreißen
   const key = JSON.stringify([modules, config.slots, window.innerWidth, window.innerHeight, boss, config.level, t('language'), window.devicePixelRatio]);
@@ -70,10 +75,11 @@ export function drawModules(state) {
       if (name) name.textContent = name.dataset.name + fuseNote(fuse, i);
     });
   }
-  for (const [id, stored, kind] of [['recycler', charge, 'points'], ['chain', blasts, 'multi']]) {
+  for (const id of modules.filter((m) => STORING.includes(m))) {
+    const stored = storedOf(id, state);
     const badge = $('modules-list').querySelector(`[data-module="${id}"] .charge`);
-    if (badge) badge.replaceChildren(...(stored > 0 ? [mark(kind, `+${stored}`)] : []));
-    $('modules-strip').querySelector(`[data-module="${id}"]`)?.classList.toggle('charged', stored > 0);
+    if (badge) badge.replaceChildren(...(stored ? [mark(stored.op, `+${stored.value}`)] : []));
+    $('modules-strip').querySelector(`[data-module="${id}"]`)?.classList.toggle('charged', Boolean(stored));
   }
 }
 
@@ -86,14 +92,14 @@ export function pulseModule(id) {
   }
 }
 
-const storedNote = (stored) => (stored > 0 ? ` (+${stored})` : '');
+const storedNote = (stored) => (stored ? ` (+${stored.value})` : '');
 
 /** Einträge fürs Nachlesen, siehe info.js */
-export const moduleEntries = ({ modules, charge, blasts, boss, config, ...state }) => [
+export const moduleEntries = ({ modules, boss, config, ...state }) => [
   ...(modules.length || boss ? [] : [{ title: `${t('modules')} 0/${config.slots}`, text: t('modulesEmpty') }]),
   ...(boss ? [{ title: bossName(boss, config.level), text: bossText(boss, config.level) }] : []),
   ...modules.map((id, i) => ({
-    title: t(`module.${id}`) + fuseNote(fuseInfo({ modules, config, ...state }), i) + storedNote({ recycler: charge, chain: blasts }[id]),
+    title: t(`module.${id}`) + fuseNote(fuseInfo({ modules, config, ...state }), i) + storedNote(storedOf(id, state)),
     text: t(`module.${id}.text`),
   })),
 ];
