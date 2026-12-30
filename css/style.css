@@ -467,10 +467,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .shop .btn:disabled { opacity: .45; cursor: default; }
 .shop canvas { display: block; image-rendering: pixelated; }
+/* Das Fenster bleibt beim Kaufen und Würfeln gleich groß: am PC hat jede Karte die Höhe der längsten, auf dem Handy ist die Fensterhöhe fest */
 /* Vier Karten: am PC nebeneinander, auf dem Handy als Zeilen */
 .counter { list-style: none; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
-.shop:has(.offer:nth-child(5)) { max-width: 880px; } /* Schaufenster */
-.offer { display: grid; grid-template-rows: auto 72px auto 1fr auto auto; gap: 8px; padding: 10px; text-align: center; background: var(--c-dusk); }
+#shop > .card:not(.stock) { max-width: 880px; } /* gleich breit mit vier und fünf Karten (Schaufenster) */
+.offer { display: grid; grid-template-rows: auto var(--picture, 72px) auto 1fr minmax(18px, auto) auto; gap: 8px; min-height: 379px; padding: 10px; text-align: center; background: var(--c-dusk); }
+.counter:not(:has(.offer:nth-child(5))) { --picture: 122px; } /* breitere Karten brauchen weniger Textzeilen */
 .offer .kind { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; color: var(--c-mist); }
 .counter:has(.offer:nth-child(5)) .kind { gap: 4px; font-size: 13px; white-space: nowrap; }
 .offer .picture { display: grid; place-items: center; background: var(--c-night); }
@@ -505,7 +507,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #shop .pair .btn { font-size: 15px; }
   #shop #stock-open { width: auto; }
   .counter { grid-auto-flow: row; gap: 6px; }
-  .offer { grid-template: "picture kind price" auto "picture title price" auto "text text text" auto "reason reason reason" auto / 80px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 6px 8px; text-align: left; }
+  #shop > .card:not(.stock) { height: min(100dvh - 12px, 800px); }
+  .counter { flex: 1; }
+  .offer { min-height: 0; grid-template: "picture kind price" auto "picture title price" auto "text text text" auto "reason reason reason" auto / 80px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 6px 8px; text-align: left; }
   .offer .kind { grid-area: kind; justify-content: start; font-size: 13px; }
   .offer .picture { grid-area: picture; background: none; }
   .offer b { grid-area: title; }
@@ -954,7 +958,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #end .summary { grid-area: 1 / 2 / span 3 / 3; }
 
   /* zwei Karten je Zeile, alle Knöpfe in einer Reihe */
-  #shop > .card:not(.stock) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; padding: 6px 12px; }
+  #shop > .card:not(.stock) { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; padding: 6px 12px; }
   #shop > .card:not(.stock) > header, .counter { grid-column: 1 / -1; }
   #shop header { padding: 0; }
   .counter { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1008,7 +1012,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #shop .lab-actions { bottom: -6px; padding: 0; }
   #shop .btn-main { min-height: 44px; }
   .counter { gap: 4px; }
-  .offer { grid-template: "picture kind price" auto "picture title price" 1fr "text text text" auto / 52px minmax(0, 1fr) auto; gap: 1px 8px; padding: 3px 6px; }
+  .offer { grid-template: "picture kind price" auto "picture title price" auto "text text text" auto / 52px minmax(0, 1fr) auto; align-content: center; gap: 1px 8px; padding: 3px 6px; }
   .offer .picture { min-width: 0; }
   .offer .picture canvas { max-width: 100%; height: auto !important; } /* nur die Balken sind breiter */
   .offer p { font-size: 13px; line-height: 1.15; }
