@@ -946,7 +946,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #reward .card, #end .card { max-width: 700px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 20px; align-items: center; }
   .screen-over h2 { font-size: 28px; }
   .result b { font-size: 40px; }
-  #reward .news, #reward-next, #end .news { grid-column: 1 / -1; }
+  #reward .news, #reward-next, #end .news, #end-endless-text { grid-column: 1 / -1; }
   #reward-coins { grid-area: 1 / 2 / span 2 / 3; }
   #reward .card:has(.loot:not([hidden])) { grid-template-rows: auto auto auto 1fr; }
   .card:has(.loot:not([hidden])) #reward-coins { grid-area: 3 / 1; }

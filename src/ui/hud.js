@@ -1,5 +1,5 @@
 import { curseDebt, holdsLeft, stonesLeft } from '../core/game.js';
-import { stagesOf } from '../core/run.js';
+import { roundInfo } from '../core/run.js';
 import { t } from './i18n.js';
 import { restart } from './tally.js';
 
@@ -36,10 +36,14 @@ export function drawEnd(state, run) {
   $('end-seed').textContent = run ? run.seed : state.seed;
   for (const id of ['end-mode', 'end-reached']) $(id).hidden = $(`${id}-label`).hidden = !run;
   if (run) {
-    $('end-mode').textContent = [t(`mode.${run.mode}`), run.night && t('mode.night')].filter(Boolean).join(', ');
-    const boss = run.round === stagesOf(run)[run.stage].length - 1;
+    $('end-mode').textContent = [t(`mode.${run.mode}`), run.night && t('mode.night'), run.endless && t('endless')].filter(Boolean).join(', ');
+    const boss = roundInfo(run).boss;
     $('end-reached').textContent = `${t('stage')} ${run.stage + 1}, ${boss ? t('boss') : t('round', { n: run.round + 1 })}`;
   }
+  // Nach dem Sieg gibt es nur die Wahl zwischen Endlos und Menü
+  const choice = Boolean(run) && won;
+  $('end-endless').hidden = $('end-endless-text').hidden = !choice;
+  $('restart').hidden = choice;
   const debt = curseDebt(state);
   $('end-curse').textContent = `${debt.stones} (−${debt.coins} ${t('coins')})`;
   $('end-curse').hidden = $('end-curse-label').hidden = Boolean(run) || debt.stones === 0;

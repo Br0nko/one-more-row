@@ -1,7 +1,7 @@
 import { createRound, dispatch, isResting } from '../core/game.js';
 import { activeCells } from '../core/rotation.js';
 import {
-  createRun, leaveShop, openShop, playRun, roundInfo, startRound, takeLoot,
+  createRun, goEndless, leaveShop, openShop, playRun, roundInfo, startRound, takeLoot,
 } from '../core/run.js';
 import { unlock, updateVolumes } from './audio.js';
 import { DEFEAT_TIME } from './backdrop.js';
@@ -71,7 +71,7 @@ function newSeed() {
 }
 
 /** Lässt sich etwas fortsetzen? */
-const running = () => (run ? !['won', 'lost'].includes(run.phase) : state?.status === 'playing');
+const running = () => (run ? run.phase !== 'lost' : state?.status === 'playing');
 
 /** Wohin „Weiterspielen“ führt. */
 const currentScreen = () => (run ? PHASE_SCREEN[run.phase] : 'game');
@@ -117,7 +117,7 @@ function show(next) {
   stopHowto();
   music.setSong((run ? roundInfo(run).boss : state?.boss) ? boss : arcade);
   music.setMode(['game', 'reward', 'end'].includes(next) ? 'game' : 'menu');
-  if (run) document.documentElement.dataset.stage = run.stage;
+  if (run) document.documentElement.dataset.stage = run.stage % 8; // so viele Rahmenfarben gibt es
   else delete document.documentElement.dataset.stage;
   for (const id of SCREENS) $(id).hidden = id !== next;
   $('game').inert = next !== 'game';
@@ -151,7 +151,7 @@ function show(next) {
 
   // Im Shop bekommt keine Taste den Fokus, damit eine gedrückte Leertaste nichts auslöst
   const focus = {
-    start: running() ? 'resume' : 'play', newrun: 'newrun-start', statistics: 'stats-close', howto: 'howto-next', options: 'options-close', collection: 'collection-close', map: 'map-start', reward: run?.loot ? null : 'reward-next', end: 'restart',
+    start: running() ? 'resume' : 'play', newrun: 'newrun-start', statistics: 'stats-close', howto: 'howto-next', options: 'options-close', collection: 'collection-close', map: 'map-start', reward: run?.loot ? null : 'reward-next', end: run?.phase === 'won' ? 'end-endless' : 'restart',
   }[next];
   if (focus) $(focus).focus();
   else document.activeElement?.blur();
@@ -214,8 +214,8 @@ function resume() {
   if (currentScreen() === 'game') enterRound();
   else {
     show(currentScreen());
-    // Hinter der Abrechnung ist die gespielte Runde zu sehen, auch nach dem Neuladen
-    if (screen === 'reward') {
+    // Hinter Abrechnung und Ergebnis ist die gespielte Runde zu sehen, auch nach dem Neuladen
+    if (['reward', 'end'].includes(screen)) {
       renderer.layout(state);
       director.show(state);
     }
@@ -304,11 +304,21 @@ function lower(fresh) {
   command(place ? 'drop' : 'lower', fresh);
 }
 
+/** Verlässt das Ergebnis; nach einem Sieg ist der Run damit wirklich vorbei. */
+function leaveEnd() {
+  if (run?.phase === 'won') {
+    run = state = null;
+    saveRun(null);
+  }
+  show('start');
+}
+
 function toggleMenu() {
   if (closeStock()) return;
   director.skip();
   if (screen === 'start' && running()) resume();
-  else if (['newrun', 'statistics', 'howto', 'options', 'collection', 'lab', 'map', 'shop', 'end'].includes(screen)) show('start');
+  else if (screen === 'end') leaveEnd();
+  else if (['newrun', 'statistics', 'howto', 'options', 'collection', 'lab', 'map', 'shop'].includes(screen)) show('start');
   else if (screen === 'game' && state.status === 'playing') show('start');
 }
 
@@ -415,13 +425,17 @@ $('shop-leave').addEventListener('click', () => {
   show('map');
 });
 $('shop-menu').addEventListener('click', () => show('start'));
-$('restart').addEventListener('click', () => (run ? newRun() : startLab()));
+$('restart').addEventListener('click', () => (run ? show('newrun') : startLab()));
 $('lab-open').hidden = !query.has('test');
 $('lab-open').addEventListener('click', () => show('lab'));
 $('lab-close').addEventListener('click', () => show('start'));
 $('lab-start').addEventListener('click', startLab);
 $('menu').addEventListener('click', toggleMenu);
-$('end-menu').addEventListener('click', () => show('start'));
+$('end-menu').addEventListener('click', leaveEnd);
+$('end-endless').addEventListener('click', () => {
+  setRun(goEndless(run));
+  show('reward');
+});
 bindInfo($('hold'), () => pieceEntries(state?.held));
 bindInfo($('next-canvas').parentElement, (x, y) => {
   const index = renderer.previewAt(x, y);

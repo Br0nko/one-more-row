@@ -2,6 +2,7 @@
 //   node tools/bot.mjs runs [Anzahl] [erster Startwert]    ganze Runs je Spielstil
 //   node tools/bot.mjs start  …   dasselbe mit dem Angebot eines neuen Spielers, ohne Freischaltungen
 //   node tools/bot.mjs full   …   Voller Run mit acht Etappen, 20 brauchen etwa eine Minute
+//   node tools/bot.mjs endless …   kurze Runs, nach einem Sieg endlos weiter, bis er verliert
 //   node tools/bot.mjs loot   …   kurze Runs, in denen der Bot immer dieselbe Beute nimmt; 10 brauchen etwa eine Minute
 //   node tools/bot.mjs gift   …   kurze Runs mit einem Modul als Startgeschenk, zeigt den Wert der Shop-Module; 20 brauchen etwa eine Minute
 //   node tools/bot.mjs values [Anzahl] [erster Startwert]  Punkte je Fähigkeit, Modul, Form und Boss
@@ -23,7 +24,7 @@ import { poolFor } from '../src/core/unlocks.js';
 import { playRound, playRun, STYLES } from './bot-player.mjs';
 
 const RUNS = {
-  runs: { mode: 'short' }, start: { mode: 'short', pool: poolFor([]) }, full: { mode: 'full' },
+  runs: { mode: 'short' }, start: { mode: 'short', pool: poolFor([]) }, full: { mode: 'full' }, endless: { mode: 'short', endless: 20 },
 };
 const ENDLESS = 1e9; // Runde läuft über alle Steine, damit die Punkte vergleichbar sind
 
@@ -133,6 +134,11 @@ async function measureRuns(count, first, kind) {
     }
   });
   console.log(`${count} Runs je Stil; die Spalten zeigen den Anteil gewonnener Runden`);
+  if (RUNS[kind].endless) {
+    const past = results.filter((r) => r.rounds.length > targets.length || r.alive).map((r) => Math.floor((r.rounds.filter((x) => x.won).length - targets.length) / 3)).sort((a, b) => a - b);
+    console.log(`Endlos nach ${past.length} Siegen, geschaffte Etappen: ${past.join(' ')}`);
+    return;
+  }
   if (targets.length > 9) {
     for (const [style, row] of Object.entries(table)) console.log(style.padEnd(15), Object.values(row).map((v) => v.replace(' %', '')).join(' '));
   } else console.table(table);
@@ -173,7 +179,7 @@ async function measureValues(count, first, mode) {
 if (isMainThread) {
   const [mode = 'runs', count = '50', first = '1'] = process.argv.slice(2);
   if (![...Object.keys(RUNS), 'loot', 'gift', 'values', 'shapes', 'bosses'].includes(mode) || !(Number(count) > 0) || !(Number(first) >= 0)) {
-    console.error('Aufruf: node tools/bot.mjs runs|start|full|loot|gift|values|shapes|bosses [Anzahl] [erster Startwert]');
+    console.error('Aufruf: node tools/bot.mjs runs|start|full|endless|loot|gift|values|shapes|bosses [Anzahl] [erster Startwert]');
     process.exit(1);
   }
   await (mode in RUNS ? measureRuns : ['loot', 'gift'].includes(mode) ? measureLoot : measureValues)(Number(count), Number(first), mode);

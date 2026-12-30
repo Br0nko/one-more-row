@@ -34,15 +34,15 @@ export function shopChange(before, after) {
 /** Eine beendete Runde in einer Zeile. */
 export function roundLine(run) {
   const { current } = run;
-  const kind = `${run.mode === 'full' ? 'full ' : ''}${run.night ? 'night ' : ''}`;
+  const kind = `${run.mode === 'full' ? 'full ' : ''}${run.night ? 'night ' : ''}${run.endless ? 'endless ' : ''}`;
   const place = `${run.stage + 1}-${run.round + 1}${current.boss ? ` ${current.boss}` : ''}`;
   const end = current.status === 'won' ? 'won' : `lost(${current.reason})`;
   return `${place}: ${end} ${kind}${current.score}/${current.config.target}, stones ${current.placed}, combo ${current.bestCombo}, coins ${run.coins}`;
 }
 
-/** Fügt eine Zeile an den Run mit diesem Startwert an; end: 'won' | 'lost'. */
+/** Fügt eine Zeile an den Run mit diesem Startwert an; end: 'won' | 'lost'. Endlos bleibt es beim Sieg. */
 export function appendLine(runs, seed, line, end = null) {
-  const last = runs.at(-1)?.seed === seed && !runs.at(-1).end ? runs.at(-1) : { seed, end: null, lines: [] };
+  const last = runs.at(-1)?.seed === seed && (!runs.at(-1).end || (runs.at(-1).end === 'won' && end === 'won')) ? runs.at(-1) : { seed, end: null, lines: [] };
   const rest = last === runs.at(-1) ? runs.slice(0, -1) : runs;
   return [...rest, { ...last, end, lines: [...last.lines, line] }].slice(-MAX_RUNS);
 }
@@ -66,12 +66,13 @@ function append(...args) {
 
 /** Nach jedem Schritt des Runs aufrufen; schreibt nur, wenn es etwas zu berichten gibt. */
 export function logRun(before, after) {
+  const won = after.endless ? 'won' : null;
   if (before?.phase === 'round' && after.phase !== 'round') {
-    append(after.seed, roundLine(after), ['won', 'lost'].includes(after.phase) ? after.phase : null);
+    append(after.seed, roundLine(after), won ?? (['won', 'lost'].includes(after.phase) ? after.phase : null));
   } else if (before?.phase === 'reward' && before.loot && after.phase === 'shop') {
-    append(after.seed, `loot ${lootTaken(before, after)}`);
+    append(after.seed, `loot ${lootTaken(before, after)}`, won);
   } else if (before?.phase === 'shop' && after.phase === 'shop' && before !== after) {
     const change = shopChange(before, after);
-    if (change) append(after.seed, `shop ${change}`);
+    if (change) append(after.seed, `shop ${change}`, won);
   }
 }

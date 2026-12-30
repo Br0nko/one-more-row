@@ -1,4 +1,4 @@
-import { LOOT, lootBlocked, lootLeft, REWARDS, roundInfo, stagesOf } from '../core/run.js';
+import { LOOT, lootBlocked, lootLeft, REWARDS, roundInfo, stagesOf, targetsOf } from '../core/run.js';
 import { tierOf } from '../core/effects.js';
 import { pieceTier } from '../core/shop.js';
 import { bossName, bossText, t } from './i18n.js';
@@ -10,9 +10,10 @@ import { createGhost, createIcon } from './sprites.js';
 const $ = (id) => document.getElementById(id);
 
 export function drawMap(run) {
-  $('map-stage').textContent = t('stageOf', { n: run.stage + 1, total: stagesOf(run).length });
-  $('map-night').hidden = !run.night;
-  $('map-rounds').replaceChildren(...stagesOf(run)[run.stage].map((_, i) => {
+  $('map-stage').textContent = run.endless ? `${t('stage')} ${run.stage + 1}` : t('stageOf', { n: run.stage + 1, total: stagesOf(run).length });
+  $('map-mode').hidden = !run.night && !run.endless;
+  $('map-mode').textContent = [run.night && t('mode.night'), run.endless && t('endless')].filter(Boolean).join(' · ');
+  $('map-rounds').replaceChildren(...targetsOf(run).map((_, i) => {
     const { target, boss, level } = roundInfo(run, i);
     const item = document.createElement('li');
     item.className = i < run.round ? 'done' : i === run.round ? 'now' : '';

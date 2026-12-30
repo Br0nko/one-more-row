@@ -160,9 +160,10 @@ function chooseLoot(run, style, fixed) {
 
 /**
  * Spielt alle Runden, auch nach einer Niederlage, damit jede Runde messbar ist.
+ * endless: so viele Etappen spielt er nach einem Sieg höchstens weiter, bis er verliert.
  * gift: Modul, das er von Anfang an hat. alive: Der Run wäre bis hier ohne Niederlage gelaufen.
  */
-export function playRun(seed, styleName, { loot = null, gift = null, ...options } = {}) {
+export function playRun(seed, styleName, { loot = null, gift = null, endless = 0, ...options } = {}) {
   const style = STYLES[styleName];
   let run = createRun({ seed, ...options });
   if (gift) run = { ...run, modules: [gift] };
@@ -178,7 +179,10 @@ export function playRun(seed, styleName, { loot = null, gift = null, ...options 
     const coins = Math.max(-run.coins, (boss ? REWARDS.boss : REWARDS.round) + left + end.bonusCoins + interestOf(run) - curseDebt(end).coins);
     rounds.push({ won, alive, boss, score: end.score, coins, purse: run.coins + coins });
     alive &&= won;
-    if (run.stage === stagesOf(run).length - 1 && boss) return { rounds, alive, bought };
+    const beyond = run.stage - stagesOf(run).length + 1; // Etappen über den Run hinaus
+    if (beyond >= 0 && boss && (!alive || beyond >= endless)) return { rounds, alive, bought };
+    if (run.endless && !alive) return { rounds, alive, bought };
+    if (beyond === 0 && boss) run = { ...run, endless: true };
     run = { ...run, phase: 'reward', coins: run.coins + coins };
     if (boss && style && loot !== 'none') {
       run = { ...run, loot: lootFor(run) };

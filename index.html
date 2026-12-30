@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#07060f">
-  <meta name="version" content="1.2.1">
+  <meta name="version" content="1.3.0">
   <title>One More Row</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%2307060f' d='M0 0h8v8H0z'/><path fill='%23ff4fa3' d='M1 5h6v2H1z'/><path fill='%233fe0e8' d='M1 2h2v2H1z'/></svg>">
   <link rel="preload" href="assets/fonts/PixelifySans.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=f5886240">
+  <link rel="stylesheet" href="css/style.css?v=47c53cb6">
   <!-- Versionsnummern: node tools/version.mjs -->
   <script type="importmap">
   { "imports": {
@@ -23,12 +23,12 @@
     "./src/core/presets.js": "./src/core/presets.js?v=789174f8",
     "./src/core/rng.js": "./src/core/rng.js?v=18a9d25f",
     "./src/core/rotation.js": "./src/core/rotation.js?v=bf2bce2d",
-    "./src/core/run.js": "./src/core/run.js?v=f9bc80cf",
+    "./src/core/run.js": "./src/core/run.js?v=5500cf36",
     "./src/core/scoring.js": "./src/core/scoring.js?v=34f3dbcf",
     "./src/core/shop.js": "./src/core/shop.js?v=046433a5",
     "./src/core/unlocks.js": "./src/core/unlocks.js?v=d679bcf1",
-    "./src/lang/de.js": "./src/lang/de.js?v=733b8c7e",
-    "./src/lang/en.js": "./src/lang/en.js?v=6ccdd30e",
+    "./src/lang/de.js": "./src/lang/de.js?v=1c991d99",
+    "./src/lang/en.js": "./src/lang/en.js?v=f6257f31",
     "./src/ui/audio.js": "./src/ui/audio.js?v=c4f7aab5",
     "./src/ui/backdrop.js": "./src/ui/backdrop.js?v=1fd62d49",
     "./src/ui/backup.js": "./src/ui/backup.js?v=52775449",
@@ -41,7 +41,7 @@
     "./src/ui/helper-demo.js": "./src/ui/helper-demo.js?v=dd140150",
     "./src/ui/hints.js": "./src/ui/hints.js?v=0dc98776",
     "./src/ui/howto.js": "./src/ui/howto.js?v=1579edf5",
-    "./src/ui/hud.js": "./src/ui/hud.js?v=b196b8eb",
+    "./src/ui/hud.js": "./src/ui/hud.js?v=3fbc76c0",
     "./src/ui/i18n.js": "./src/ui/i18n.js?v=709df3a2",
     "./src/ui/info.js": "./src/ui/info.js?v=432ebc65",
     "./src/ui/instruments.js": "./src/ui/instruments.js?v=ff486ca6",
@@ -49,8 +49,8 @@
     "./src/ui/keymenu.js": "./src/ui/keymenu.js?v=d21fc195",
     "./src/ui/keys.js": "./src/ui/keys.js?v=0b01d7e4",
     "./src/ui/lab.js": "./src/ui/lab.js?v=320c0bff",
-    "./src/ui/log.js": "./src/ui/log.js?v=313c0238",
-    "./src/ui/main.js": "./src/ui/main.js?v=101c2dc2",
+    "./src/ui/log.js": "./src/ui/log.js?v=cd6dfb57",
+    "./src/ui/main.js": "./src/ui/main.js?v=04f47895",
     "./src/ui/marks.js": "./src/ui/marks.js?v=a6b23f5f",
     "./src/ui/menukeys.js": "./src/ui/menukeys.js?v=56b25a4d",
     "./src/ui/modules.js": "./src/ui/modules.js?v=a05d83f1",
@@ -63,8 +63,8 @@
     "./src/ui/rich.js": "./src/ui/rich.js?v=2459f20c",
     "./src/ui/run-demo.js": "./src/ui/run-demo.js?v=9e384be7",
     "./src/ui/run-view.js": "./src/ui/run-view.js?v=da674a52",
-    "./src/ui/save.js": "./src/ui/save.js?v=9335dea6",
-    "./src/ui/screens.js": "./src/ui/screens.js?v=d51812ae",
+    "./src/ui/save.js": "./src/ui/save.js?v=62bff4a0",
+    "./src/ui/screens.js": "./src/ui/screens.js?v=555251a9",
     "./src/ui/sequencer.js": "./src/ui/sequencer.js?v=bc4f2409",
     "./src/ui/settings.js": "./src/ui/settings.js?v=9dd13d9e",
     "./src/ui/shop.js": "./src/ui/shop.js?v=6abaded2",
@@ -73,7 +73,7 @@
     "./src/ui/sound.js": "./src/ui/sound.js?v=42301b71",
     "./src/ui/sprites.js": "./src/ui/sprites.js?v=e6896b8d",
     "./src/ui/stats-view.js": "./src/ui/stats-view.js?v=ac57d7c1",
-    "./src/ui/stats.js": "./src/ui/stats.js?v=fb053d96",
+    "./src/ui/stats.js": "./src/ui/stats.js?v=8e42bc8b",
     "./src/ui/stone.js": "./src/ui/stone.js?v=c4f89ab7",
     "./src/ui/symbols.js": "./src/ui/symbols.js?v=bfbbddab",
     "./src/ui/tally.js": "./src/ui/tally.js?v=775af06b",
@@ -332,7 +332,7 @@
         <h2 id="map-stage"></h2>
         <p class="purse"><span data-i18n="coins"></span> <b id="map-coins"></b></p>
       </header>
-      <p id="map-night" class="night" data-i18n="mode.night" hidden></p>
+      <p id="map-mode" class="night" hidden></p>
       <p class="news" hidden></p>
       <ol id="map-rounds" class="rounds"></ol>
       <button id="map-start" class="btn btn-main" type="button" data-i18n="startRound"></button>
@@ -403,6 +403,8 @@
       </dl>
       <p class="news" hidden></p>
       <p id="end-records" class="news record" hidden></p>
+      <p id="end-endless-text" class="night" data-i18n="endless.text" hidden></p>
+      <button id="end-endless" class="btn btn-main" type="button" data-i18n="endless" hidden></button>
       <button id="restart" class="btn btn-main" type="button" data-i18n="restart"></button>
       <button id="end-menu" class="btn" type="button" data-i18n="menu"></button>
     </div>
@@ -410,6 +412,6 @@
 
   <div id="info" class="info" role="status" hidden></div>
 
-  <script type="module" src="src/ui/main.js?v=101c2dc2"></script>
+  <script type="module" src="src/ui/main.js?v=04f47895"></script>
 </body>
 </html>

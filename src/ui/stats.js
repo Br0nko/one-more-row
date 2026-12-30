@@ -3,8 +3,8 @@ import { readLog } from './log.js';
 
 // Statistik über alle Runs hinweg, nur in diesem Browser. Zählt mit, ändert aber nie etwas am Spiel.
 const KEY = 'one-more-row.stats';
-export const RECORDS = ['bestClear', 'bestRound', 'bestCombo'];
-const COUNTS = ['runs', 'wins', 'furthest', ...RECORDS, 'rows', 'fullClears', 'spins'];
+export const RECORDS = ['furthest', 'bestClear', 'bestRound', 'bestCombo'];
+const COUNTS = ['runs', 'wins', ...RECORDS, 'rows', 'fullClears', 'spins'];
 
 /** base: Stand zu Beginn des laufenden Runs, damit am Ende neue Rekorde auffallen. */
 export const emptyStats = () => ({ ...Object.fromEntries(COUNTS.map((id) => [id, 0])), styles: {}, base: null });
@@ -24,7 +24,7 @@ export function countStep(stats, before, after, events = []) {
   if (before.phase === 'round' && after.phase !== 'round') {
     raise('bestRound', after.current.score);
     raise('furthest', after.stage + 1);
-    if (after.phase !== 'reward') next.runs += 1;
+    if (after.phase !== 'reward' && !after.endless) next.runs += 1; // Endlos zählte schon als Sieg
     if (after.phase === 'won') {
       next.wins += 1;
       next.styles = { ...next.styles };

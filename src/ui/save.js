@@ -1,13 +1,13 @@
 import { BOSSES } from '../core/bosses.js';
 import { ABILITIES, MODULES, slotsOf, slotted } from '../core/effects.js';
 import { SHAPES } from '../core/pieces.js';
-import { MODES, offersFor, RUN_VERSION, stagesOf } from '../core/run.js';
+import { MODES, offersFor, RUN_VERSION, stagesOf, targetsOf } from '../core/run.js';
 import { poolFor } from '../core/unlocks.js';
 import { progress } from './progress.js';
 
 // Der laufende Run überlebt das Schließen des Browsers. Beendete Runs werden gelöscht.
 const KEY = 'one-more-row.run';
-const NEEDS = { map: null, round: 'current', reward: 'reward', shop: 'shop' };
+const NEEDS = { map: null, round: 'current', reward: 'reward', shop: 'shop', won: 'current' }; // gewonnen: Die Wahl, endlos weiterzuspielen, bleibt
 
 /** Was es nicht mehr gibt, und was an seine Stelle tritt. */
 const REPLACED = {
@@ -30,7 +30,7 @@ function dropContrast(run) {
 
 /** Seit Version 11 merkt sich die Runde mehr: Atempause, Treibsand, Wüstenwind und Prägestempel. */
 const addRules = (run) => ({
-  ...run, version: RUN_VERSION, current: run.current && { rested: 0, drift: 0, wind: false, minted: 0, ...run.current },
+  ...run, version: RUN_VERSION, endless: false, current: run.current && { rested: 0, drift: 0, wind: false, minted: 0, ...run.current },
 });
 
 const OLD_LEVEL = { wall: 1, blackout: 2, fuse: 2 };
@@ -48,8 +48,9 @@ function addLevels(current) {
  * bis Version 4 bestand der Shop nicht aus vier Karten. Version 5 hatte einen Lieferanten für alles und keine Helfer ohne Platz.
  * Bis Version 6 gab es Balkenwerk, Treppenhaus, Kleinteile, Prisma und Tinte; dafür kommt etwas Ähnliches.
  * Ein offener Shop bekommt ein neues Angebot. Bis Version 7 hatten Bosse keine Stufen: Eine laufende Runde behält ihre Werte.
- * Bis Version 8 gab es die Spielweise Eindrehen, bis Version 9 die Fähigkeit Kontrast, bis Version 10 weniger Module. */
+ * Bis Version 8 gab es die Spielweise Eindrehen, bis Version 9 die Fähigkeit Kontrast, bis Version 10 weniger Module, bis Version 11 kein Endlos. */
 export function upgrade(run) {
+  if (run?.version === 11) return { ...run, version: RUN_VERSION, endless: false };
   if (run?.version === 10) return addRules(run);
   if (run?.version === 9) return dropContrast(run);
   if (run?.version === 8) return addPatience(run);
@@ -85,7 +86,7 @@ export function upgrade(run) {
 function valid(run) {
   return run?.version === RUN_VERSION && run.mode in MODES && run.phase in NEEDS
     && (!NEEDS[run.phase] || Boolean(run[NEEDS[run.phase]]))
-    && run.stage < stagesOf(run).length && run.round < stagesOf(run)[run.stage].length
+    && run.stage < (run.endless ? run.bosses.length : stagesOf(run).length) && run.round < targetsOf(run).length
     && run.deck.every((p) => p.shape in SHAPES && (p.ability === null || p.ability in ABILITIES))
     && run.modules.every((id) => id in MODULES)
     && run.bosses.every((id) => id in BOSSES);

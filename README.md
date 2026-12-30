@@ -2,7 +2,7 @@
 
 Rundenbasiertes Blockpuzzle für PC und Handy im Browser. **Spielen: https://br0nko.github.io/one-more-row/**
 
-Kurzer Run mit drei Etappen, Voller Run mit acht, Shop, acht Bosse mit je drei Stufen, Freischaltungen und Sammlung. Der Feinschliff der Balance läuft noch.
+Kurzer Run mit drei Etappen, Voller Run mit acht, nach dem Sieg auf Wunsch endlos weiter („Row After Row“), Shop, acht Bosse mit je drei Stufen, Freischaltungen und Sammlung. Der Feinschliff der Balance läuft noch.
 
 HTML, CSS und JavaScript als ES-Module, ohne Framework und ohne Build-Schritt. Node.js (ab Version 22) wird nur für den lokalen Server und die Tests gebraucht.
 
@@ -32,7 +32,7 @@ Dann die angezeigte Adresse öffnen, normalerweise <http://localhost:8080>. Ist 
 node --test
 ```
 
-**Balance messen:** `node tools/bot.mjs runs` lässt einen Bot ganze Runs in mehreren Spielstilen spielen, `start` dasselbe ohne Freischaltungen, `full` den Vollen Run, `loot` vergleicht die Beute nach Bossen; `node tools/bot.mjs values` misst einzelne Effekte, `shapes` nur die Spezialformen. Die Zahlen taugen zum Vergleichen, nicht als Siegquote eines Menschen.
+**Balance messen:** `node tools/bot.mjs runs` lässt einen Bot ganze Runs in mehreren Spielstilen spielen, `start` dasselbe ohne Freischaltungen, `full` den Vollen Run, `endless` spielt nach einem Sieg endlos weiter, `loot` vergleicht die Beute nach Bossen; `node tools/bot.mjs values` misst einzelne Effekte, `shapes` nur die Spezialformen. Die Zahlen taugen zum Vergleichen, nicht als Siegquote eines Menschen.
 
 **Eigene Runs auswerten:** Das Spiel schreibt die letzten 30 Runs mit, nur im eigenen Browser. Im Testmenü (`?test`) lässt sich das Protokoll kopieren.
 

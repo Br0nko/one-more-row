@@ -10,7 +10,7 @@ import { blockedReason, createLoot, createOffers, needsPiece, priceOf, PRICES } 
 // Alle Zufallswerte leiten sich aus seed, Etappe und Runde ab. Neu würfeln im Shop
 // ändert deshalb nicht die Steinfolge der nächsten Runde.
 
-export const RUN_VERSION = 11;
+export const RUN_VERSION = 12;
 
 /** Punkteziele je Etappe; die letzte Runde jeder Etappe ist ein Boss. */
 export const STAGES = [[500, 700, 800], [1000, 1200, 1500], [1800, 2200, 2700]];
@@ -27,6 +27,20 @@ export const stagesOf = ({ mode, night }) => (night
   ? MODES[mode].map((targets) => targets.map((n) => Math.round(n * NIGHT_FACTOR)))
   : MODES[mode]);
 
+/** Endlos: So viel höher sind die Ziele je Etappe nach der letzten. */
+export const ENDLESS_GROWTH = 1.2;
+
+/** Ziele der aktuellen Etappe, im Endlosmodus über die letzte hinaus. */
+export function targetsOf(run) {
+  const stages = stagesOf(run);
+  const extra = run.stage - stages.length + 1;
+  return extra > 0 ? stages.at(-1).map((n) => Math.round((n * ENDLESS_GROWTH ** extra) / 50) * 50) : stages[run.stage];
+}
+
+/** Endlos: irgendein Boss, nur nie derselbe zweimal hintereinander. */
+const nextBoss = ({ seed, bosses }) =>
+  shuffle(Object.keys(BOSSES).filter((id) => id !== bosses.at(-1)), deriveSeed(seed, 'endless', bosses.length)).items[0];
+
 /** Jeder Boss höchstens einmal je Run. Kurzer Run: drei von sieben. Voller Run: alle acht. */
 function pickBosses(mode, seed) {
   const ids = Object.keys(BOSSES);
@@ -42,7 +56,7 @@ export const LOOT = ['coins', 'module', 'stone'];
 
 /**
  * phase: 'map' (vor der Runde) → 'round' → 'reward' → 'shop' → 'map' …
- *        am Ende 'won' oder 'lost'
+ *        am Ende 'won' oder 'lost'; nach 'won' geht es mit goEndless() auf Wunsch weiter
  * mode: 'short' | 'full', night: höhere Ziele, pool: Angebot des Shops (null = alles)
  */
 export function createRun({ seed, mode = 'short', night = false, pool = null }) {
@@ -51,6 +65,7 @@ export function createRun({ seed, mode = 'short', night = false, pool = null }) 
     seed: seed >>> 0,
     mode,
     night,
+    endless: false,
     pool,
     phase: 'map',
     stage: 0,
@@ -71,11 +86,11 @@ export function createRun({ seed, mode = 'short', night = false, pool = null }) 
 
 /** Ziel und Boss einer Runde der aktuellen Etappe; level: Stufe des Bosses, 1 bis 3. */
 export function roundInfo(run, round = run.round) {
-  const targets = stagesOf(run)[run.stage];
+  const targets = targetsOf(run);
   return {
     target: targets[round],
     boss: round === targets.length - 1 ? run.bosses[run.stage] : null,
-    level: bossLevel(run.stage, stagesOf(run).length),
+    level: run.endless ? 3 : bossLevel(run.stage, stagesOf(run).length),
   };
 }
 
@@ -118,7 +133,7 @@ export function playRun(run, command) {
     curses: curseDebt(current).coins,
     interest: interestOf(run),
   };
-  const last = boss && run.stage === stagesOf(run).length - 1;
+  const last = boss && !run.endless && run.stage === stagesOf(run).length - 1;
   return {
     run: {
       ...next,
@@ -131,6 +146,9 @@ export function playRun(run, command) {
     events,
   };
 }
+
+/** Nach dem letzten Boss weiterspielen: Es folgen seine Beute, der Shop und Etappen ohne Ende. */
+export const goEndless = (run) => (run.phase === 'won' ? { ...run, endless: true, phase: 'reward', loot: lootFor(run) } : run);
 
 /** Beute für den Boss der aktuellen Etappe. */
 export const lootFor = (run) => createLoot(deriveSeed(run.seed, 'loot', run.stage), run.modules, run.pool, run.deck);
@@ -174,9 +192,10 @@ export function openShop(run) {
 /** Weiter zur nächsten Runde, nach dem Boss zur nächsten Etappe. */
 export function leaveShop(run) {
   if (run.phase !== 'shop') return run;
-  const endOfStage = run.round === stagesOf(run)[run.stage].length - 1;
+  const endOfStage = run.round === targetsOf(run).length - 1;
   return {
     ...run,
+    bosses: endOfStage && !run.bosses[run.stage + 1] ? [...run.bosses, nextBoss(run)] : run.bosses,
     phase: 'map',
     shop: null,
     reward: null,
