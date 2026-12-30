@@ -1,4 +1,4 @@
-import { MODULES } from '../core/effects.js';
+import { acting, MODULES } from '../core/effects.js';
 import { fuseInfo } from '../core/game.js';
 import { bossName, bossText, t } from './i18n.js';
 import { mark, rich } from './rich.js';
@@ -9,8 +9,8 @@ const $ = (id) => document.getElementById(id);
 let drawn = '';
 
 /** Module, die bis zur nächsten Räumung etwas ansammeln, und was sie gerade brächten: { op, value } */
-const STORING = ['recycler', 'chain', 'boiler', 'longBreath', 'floodgate'];
-const storedOf = (id, { charge, blasts, waited }) => (STORING.includes(id) ? MODULES[id].onClear({ charge, blasts, waited })[0] : undefined);
+const STORING = ['recycler', 'chain', 'boiler', 'longBreath', 'floodgate', 'quicksand', 'crater', 'doubleCharge'];
+const storedOf = (id, { charge, blasts, waited, drift }) => (STORING.includes(id) ? MODULES[id].onClear({ charge, blasts, waited, drift })[0] : undefined);
 
 /** Während der Auswertung zeigt state.fuse noch den Kurzschluss von vor dem Ablegen. */
 const fuseOf = (state) => ('fuse' in state ? state.fuse : fuseInfo(state));
@@ -75,8 +75,8 @@ export function drawModules(state) {
       if (name) name.textContent = name.dataset.name + fuseNote(fuse, i);
     });
   }
-  for (const id of modules.filter((m) => STORING.includes(m))) {
-    const stored = storedOf(id, state);
+  for (const { id, as } of acting(modules)) {
+    const stored = storedOf(as, state);
     const badge = $('modules-list').querySelector(`[data-module="${id}"] .charge`);
     if (badge) badge.replaceChildren(...(stored ? [mark(stored.op, `+${stored.value}`)] : []));
     $('modules-strip').querySelector(`[data-module="${id}"]`)?.classList.toggle('charged', Boolean(stored));
@@ -98,8 +98,8 @@ const storedNote = (stored) => (stored ? ` (+${stored.value})` : '');
 export const moduleEntries = ({ modules, boss, config, ...state }) => [
   ...(modules.length || boss ? [] : [{ title: `${t('modules')} 0/${config.slots}`, text: t('modulesEmpty') }]),
   ...(boss ? [{ title: bossName(boss, config.level), text: bossText(boss, config.level) }] : []),
-  ...modules.map((id, i) => ({
-    title: t(`module.${id}`) + fuseNote(fuseInfo({ modules, config, ...state }), i) + storedNote(storedOf(id, state)),
+  ...acting(modules).map(({ id, as }, i) => ({
+    title: t(`module.${id}`) + fuseNote(fuseInfo({ modules, config, ...state }), i) + storedNote(storedOf(as, state)),
     text: t(`module.${id}.text`),
   })),
 ];

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ABILITIES, isHelper, leadingStyles, MODULES, PLAYSTYLES, weightOf } from '../src/core/effects.js';
+import { ABILITIES, isHelper, leadingStyles, MODULES, PLAYSTYLES, tierOf, weightOf } from '../src/core/effects.js';
 import { createRun, interestOf, startRound } from '../src/core/run.js';
 import { createOffers, PRICES } from '../src/core/shop.js';
 import de from '../src/lang/de.js';
@@ -26,12 +26,14 @@ const steps = (scene, modules, extra = {}) => {
   return { state, steps: out.filter((s) => s.source === 'module').map((s) => [s.id, s.value]) };
 };
 
-test('jede Spielweise hat gleich viel: zwei einfache Module, ein seltenes und einen Stein', () => {
+test('jede Spielweise hat gleich viel: fünf Module von normal bis Rarität, einen Händler und einen Stein', () => {
   for (const style of PLAYSTYLES.filter((s) => s !== 'generic')) {
-    assert.deepEqual(modulesOf(style).map((id) => Boolean(MODULES[id].rare)), [false, false, true], style);
+    assert.deepEqual(modulesOf(style).map(tierOf).sort(), ['common', 'common', 'rare', 'uncommon', 'veryRare'], style);
+    assert.equal(Object.values(MODULES).filter((m) => m.trades === style).length, 1, style);
     assert.equal(Object.values(ABILITIES).filter((a) => a.style === style).length, 1, style);
   }
-  assert.equal(modulesOf('generic').length, 8);
+  assert.equal(modulesOf('generic').length, 10);
+  assert.equal(Object.values(ABILITIES).filter((a) => a.style === 'generic').length, 6);
   for (const style of PLAYSTYLES.slice(1)) assert.ok(de[`style.${style}`] && en[`style.${style}`]);
   for (const [id, m] of Object.entries(MODULES)) assert.ok(isHelper(id) ? !m.style : PLAYSTYLES.includes(m.style), id);
   for (const [id, a] of Object.entries(ABILITIES)) assert.ok(PLAYSTYLES.includes(a.style), id);
@@ -41,11 +43,11 @@ test('jede Spielweise hat gleich viel: zwei einfache Module, ein seltenes und ei
 
 test('nur seltene Module geben Multi, sie sind etwa jedes zehnte wertende Angebot', () => {
   for (const [id, m] of Object.entries(MODULES)) {
-    if (!isHelper(id)) assert.equal(/Multi|\+\d+ Combo/.test(de[`module.${id}.text`]), Boolean(m.rare), id);
+    if (!isHelper(id)) assert.equal(/Multi|\+\d+ Combo/.test(de[`module.${id}.text`]), tierOf(id) === 'rare', id);
   }
   const sum = (ids) => ids.reduce((n, id) => n + weightOf(id), 0);
   const scoring = Object.keys(MODULES).filter((id) => !isHelper(id));
-  const share = sum(scoring.filter((id) => MODULES[id].rare)) / sum(scoring);
+  const share = sum(scoring.filter((id) => tierOf(id) === 'rare')) / sum(scoring);
   assert.ok(share > 0.07 && share < 0.13, share);
 });
 
@@ -93,6 +95,21 @@ test('ein Run aus Version 8 bekommt Geduld statt Eindrehen, auch mitten in Runde
   assert.equal(next.version, run.version);
   assert.deepEqual([next.modules, next.current.modules, next.pool.modules, next.pool.abilities], [['boiler', 'floodgate'], ['boiler', 'floodgate'], ['longBreath', 'bulk'], ['spring']]);
   assert.deepEqual([next.deck[0].ability, next.shop.offers[0].id, next.current.waited], ['spring', 'longBreath', 0]);
+});
+
+test('ein Run aus Version 9 bekommt Kristall statt Kontrast, im Angebot nicht doppelt', () => {
+  const run = startRound(createRun({ seed: 3 }));
+  const swap = (list) => list.map((p, i) => (i ? p : { ...p, ability: 'contrast' }));
+  const old = {
+    ...run, version: 9, deck: swap(run.deck), pool: { modules: ['bulk'], shapes: [], abilities: ['crystal', 'contrast', 'lead'] },
+    current: { ...run.current, queue: swap(run.current.queue) }, loot: { module: null, stone: { shape: 'cross', color: 'red', ability: 'contrast' } },
+    shop: { rerolls: 0, bought: 0, offers: [{ kind: 'ability', ability: 'contrast', price: 5, sold: false }] },
+  };
+  const next = upgrade(old);
+  assert.equal(next.version, run.version);
+  assert.deepEqual(next.pool.abilities, ['crystal', 'lead']);
+  assert.deepEqual([next.deck[0], next.current.queue[0], next.loot.stone, next.shop.offers[0]].map((x) => x.ability), Array(4).fill('crystal'));
+  assert.doesNotMatch(JSON.stringify(next), /contrast/);
 });
 
 test('Nachhall: halbe Punkte der vorigen Räumung, nur direkt danach', () => {

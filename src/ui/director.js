@@ -162,6 +162,7 @@ export function createDirector({ renderer, music }) {
           ...(entry.coins > 0 ? [mark('coins', t('gainCoins', { n: entry.coins })), ' '] : []),
           ...(entry.stones > 0 ? [mark('stones', t('gainStones', { n: entry.stones }))] : []),
         ]);
+        entry.gainers.forEach(pulseModule);
         if (entry.coins > 0 || entry.stones > 0) sound.coin();
         sound.impact(entry.tier);
         startShake(tier.shake, now);
@@ -169,7 +170,7 @@ export function createDirector({ renderer, music }) {
         count = { from: hud.score, to: sequence.after.score, start: now };
         hud = { ...hud, combo: sequence.after.combo };
         music.setCombo(hud.combo);
-        shown = { ...shown, charge: 0, blasts: 0, waited: 0 };
+        shown = { ...shown, charge: 0, blasts: 0, drift: 0, waited: sequence.after.waited };
         drawModules(shown);
         break;
       }
@@ -179,7 +180,8 @@ export function createDirector({ renderer, music }) {
         sound.copy();
         break;
       case 'fall':
-        shown = { ...shown, board: entry.board };
+        shown = { ...shown, board: entry.board, drift: entry.drift };
+        drawModules(shown);
         glow = null;
         falling = { moves: entry.moves, start: now, duration: entry.duration };
         if (!entry.whole) sound.sand();
@@ -287,7 +289,7 @@ export function createDirector({ renderer, music }) {
         onDone();
       } else {
         // Feld mit gelandetem Stein, Zahlen noch auf altem Stand
-        shown = { ...after, board: landed.board, active: null, charge: before.charge, blasts: before.blasts, waited: events.some((e) => e.type === 'cleared') ? before.waited : after.waited, fuse: fuseInfo(before), press: pressInfo(before) };
+        shown = { ...after, board: landed.board, active: null, charge: before.charge, blasts: before.blasts, drift: before.drift, waited: events.some((e) => e.type === 'cleared') ? before.waited : after.waited, fuse: fuseInfo(before), press: pressInfo(before) };
         hud = { score: before.score, combo: before.combo };
         count = null;
         drawHud(shown, hud);

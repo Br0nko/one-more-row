@@ -9,17 +9,26 @@ export const SHAPES = {
   stepUp: { size: 3, color: 'orange', cells: [[1, 0], [2, 0], [0, 1], [1, 1]] },
   stepDown: { size: 3, color: 'violet', cells: [[0, 0], [1, 0], [1, 1], [2, 1]] },
 
-  // Spezialformen aus dem Shop
-  splinter: { size: 1, color: 'cyan', cells: [[0, 0]] },
-  corner: { size: 2, color: 'orange', cells: [[0, 0], [0, 1], [1, 1]] },
-  longBar: { size: 5, color: 'pink', cells: [[0, 2], [1, 2], [2, 2], [3, 2], [4, 2]] },
-  cross: { size: 3, color: 'red', cells: [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], alwaysAbility: true },
+  // Spezialformen aus dem Shop. Je vielseitiger, desto seltener (rarity, siehe RARITY)
+  cross: { size: 3, color: 'red', rarity: 'uncommon', cells: [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], alwaysAbility: true },
+  bracket: { size: 3, color: 'pink', rarity: 'uncommon', cells: [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]] },
+  bigCorner: { size: 3, color: 'orange', rarity: 'uncommon', cells: [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]] },
+  corner: { size: 2, color: 'orange', rarity: 'rare', cells: [[0, 0], [0, 1], [1, 1]] },
+  twig: { size: 2, color: 'green', rarity: 'rare', cells: [[0, 0], [1, 0]] },
+  shortBar: { size: 3, color: 'violet', rarity: 'rare', cells: [[0, 1], [1, 1], [2, 1]] },
+  slab: { size: 3, color: 'yellow', rarity: 'rare', cells: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]] },
+  splinter: { size: 1, color: 'cyan', rarity: 'veryRare', cells: [[0, 0]] },
+  longBar: { size: 5, color: 'pink', rarity: 'veryRare', cells: [[0, 2], [1, 2], [2, 2], [3, 2], [4, 2]] },
 };
 
 export const PIECE_COLORS = ['pink', 'red', 'orange', 'yellow', 'green', 'cyan', 'violet'];
 
 export const BASE_SHAPES = ['bar', 'square', 'fork', 'hookLeft', 'hookRight', 'stepUp', 'stepDown'];
-export const SPECIAL_SHAPES = ['splinter', 'corner', 'longBar', 'cross'];
+export const SPECIAL_SHAPES = Object.keys(SHAPES).filter((id) => SHAPES[id].rarity);
+
+/** Gewicht der Spezialformen untereinander. Grundformen sind 'common', ihren Anteil legt shop.js fest. */
+export const RARITY = { uncommon: 3, rare: 2, veryRare: 1 };
+export const rarityOf = (shape) => SHAPES[shape].rarity ?? 'common';
 
 /** Zellen einer Form nach `rot` Vierteldrehungen im Uhrzeigersinn. */
 export function shapeCells(shape, rot = 0) {

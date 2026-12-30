@@ -24,7 +24,10 @@ export function shopChange(before, after) {
   const index = before.deck.findIndex((p, i) => p !== after.deck[i]);
   if (after.deck.length < before.deck.length) return `remove ${stone(before.deck[index])} ${price}`;
   if (index >= 0) return `${before.deck[index].color === after.deck[index].color ? 'ability' : 'color'} ${stone(before.deck[index])} > ${stone(after.deck[index])} ${price}`;
-  if (after.deck.length > before.deck.length) return `stone ${stone(after.deck.at(-1))} ${price}`;
+  if (after.deck.length > before.deck.length) {
+    const copied = after.shop.offers.some(({ kind, sold }, i) => kind === 'copy' && sold && !before.shop.offers[i].sold);
+    return `${copied ? 'copy' : 'stone'} ${stone(after.deck.at(-1))} ${price}`;
+  }
   return null;
 }
 

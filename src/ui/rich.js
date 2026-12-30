@@ -44,6 +44,15 @@ export const slotText = (id) => t(isHelper(id) ? 'tagHelper' : 'tagSlot');
 /** Hinter dem Namen eines Moduls: Spielweise und Platzbedarf. */
 export const moduleTags = (id) => [...styleTags(id), ' ', tag('slot', slotText(id))];
 
+/** Seltenheit als Wort in ihrer Farbe. */
+export function rankTag(tier) {
+  const node = document.createElement('span');
+  node.className = 'rank';
+  node.dataset.rank = tier;
+  node.textContent = t(`rarity.${tier}`);
+  return node;
+}
+
 /** Form: grau gefüllt. */
 export const shapeTag = (id) => tag('shape', t(`shape.${id}`));
 

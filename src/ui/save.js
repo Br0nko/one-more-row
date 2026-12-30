@@ -18,8 +18,20 @@ const REPLACED = {
 const PATIENCE = { vice: 'boiler', gearing: 'longBreath', torque: 'floodgate', thread: 'spring' };
 function addPatience(run) {
   const next = JSON.parse(JSON.stringify(run), (_, value) => (typeof value === 'string' && Object.hasOwn(PATIENCE, value) ? PATIENCE[value] : value));
-  return { ...next, version: RUN_VERSION, current: next.current && { waited: 0, ...next.current } };
+  return dropContrast({ ...next, current: next.current && { waited: 0, ...next.current } });
 }
+
+/** Seit Version 10 gibt es Kontrast nicht mehr, dafür kommt Kristall. Er darf im Angebot nicht doppelt stehen, sonst käme er öfter. */
+function dropContrast(run) {
+  const next = JSON.parse(JSON.stringify(run), (_, value) => (value === 'contrast' ? 'crystal' : value));
+  if (next.pool?.abilities) next.pool.abilities = [...new Set(next.pool.abilities)];
+  return addRules(next);
+}
+
+/** Seit Version 11 merkt sich die Runde mehr: Atempause, Treibsand, Wüstenwind und Prägestempel. */
+const addRules = (run) => ({
+  ...run, version: RUN_VERSION, current: run.current && { rested: 0, drift: 0, wind: false, minted: 0, ...run.current },
+});
 
 const OLD_LEVEL = { wall: 1, blackout: 2, fuse: 2 };
 function addLevels(current) {
@@ -36,8 +48,10 @@ function addLevels(current) {
  * bis Version 4 bestand der Shop nicht aus vier Karten. Version 5 hatte einen Lieferanten für alles und keine Helfer ohne Platz.
  * Bis Version 6 gab es Balkenwerk, Treppenhaus, Kleinteile, Prisma und Tinte; dafür kommt etwas Ähnliches.
  * Ein offener Shop bekommt ein neues Angebot. Bis Version 7 hatten Bosse keine Stufen: Eine laufende Runde behält ihre Werte.
- * Bis Version 8 gab es die Spielweise Eindrehen. */
+ * Bis Version 8 gab es die Spielweise Eindrehen, bis Version 9 die Fähigkeit Kontrast, bis Version 10 weniger Module. */
 export function upgrade(run) {
+  if (run?.version === 10) return addRules(run);
+  if (run?.version === 9) return dropContrast(run);
   if (run?.version === 8) return addPatience(run);
   if (run?.version === 7) return addPatience({ ...run, current: run.current && addLevels(run.current) });
   if (![1, 2, 3, 4, 5, 6].includes(run?.version)) return run;

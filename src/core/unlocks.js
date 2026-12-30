@@ -1,5 +1,5 @@
-import { ABILITIES, MODULES } from './effects.js';
-import { SPECIAL_SHAPES } from './pieces.js';
+import { ABILITIES, MODULES, PLAYSTYLES, tierOf } from './effects.js';
+import { SHAPES, SPECIAL_SHAPES } from './pieces.js';
 
 // Freischaltungen. Jede Aufgabe gibt Inhalte für alle späteren Runs frei; was in keiner
 // Aufgabe steht, gibt es von Anfang an.
@@ -20,10 +20,10 @@ const longestColor = ({ blocks }) => {
 
 export const TASKS = {
   stage2: {
-    abilities: ['curse'], modules: ['seal', 'ritual'],
+    abilities: ['curse'], modules: ['seal', 'ritual', 'offering', 'curseTrader'],
     met: ({ run }) => run.stage > 0 || (beaten(run) && Boolean(run.current.boss)),
   },
-  combo3: { abilities: ['sand'], modules: ['sandcastle', 'dune', 'aftershock'], met: ({ cleared }) => cleared?.combo >= 3 },
+  combo3: { abilities: ['sand'], modules: ['sandcastle', 'dune', 'aftershock', 'quicksand', 'sandTrader'], met: ({ cleared }) => cleared?.combo >= 3 },
   fourRows: { modules: ['jackpot'], shapes: ['longBar'], met: ({ cleared }) => cleared?.rows.length >= 4 },
   slimBoss: {
     modules: ['slimDeck'],
@@ -42,10 +42,10 @@ export const TASKS = {
   },
   smallShape: {
     modules: ['series'],
-    met: ({ run }) => run.deck.some((p) => p.shape === 'splinter' || p.shape === 'corner'),
+    met: ({ run }) => run.deck.some((p) => SHAPES[p.shape].cells.length <= 3),
   },
   fiveColors: {
-    abilities: ['contrast'], modules: ['rainbow'],
+    modules: ['rainbow'],
     met: ({ cleared }) => new Set(cleared?.blocks.map(({ block }) => block.color)).size >= 5,
   },
   sameShape: {
@@ -54,13 +54,19 @@ export const TASKS = {
   },
   shopping: { modules: ['regular', 'showcase'], met: ({ run }) => (run.shop?.bought ?? 0) >= 3 },
   fullClear: { modules: ['spotless'], met: ({ cleared }) => hasStep(cleared, 'fullClear') },
-  spinClear: { modules: ['floodgate'], met: ({ cleared }) => hasStep(cleared, 'spin') },
+  // hieß einmal „Räume eingedreht“; die Id steht in gespeicherten Ständen
+  spinClear: { modules: ['floodgate'], met: ({ cleared }) => cleared?.waited >= 4 },
   bigBlast: { modules: ['chain'], met: ({ blasted }) => (blasted?.blocks.length ?? 0) >= 3 },
   twoCurses: {
     modules: ['coven'],
     met: ({ cleared }) => new Set(cleared?.blocks.filter(({ block }) => block.ability === 'curse').map(({ block }) => block.stone)).size >= 2,
   },
   fullWin: { modes: ['night'], met: ({ run }) => run.phase === 'won' && run.mode === 'full' },
+  // Die Rarität jeder Spielweise
+  ...Object.fromEntries(PLAYSTYLES.slice(1).map((style) => [`${style}Boss`, {
+    modules: Object.keys(MODULES).filter((id) => MODULES[id].style === style && tierOf(id) === 'veryRare'),
+    met: ({ run }) => beaten(run) && Boolean(run.current.boss) && run.modules.filter((id) => MODULES[id].style === style).length >= 2,
+  }])),
 };
 
 /** Aufgabe, die einen Inhalt freigibt, sonst null. kind: abilities | modules | shapes | modes */

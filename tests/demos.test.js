@@ -3,11 +3,12 @@ import { test } from 'node:test';
 import { ABILITIES, isHelper, MODULES, slotsOf, slotted } from '../src/core/effects.js';
 import { BOSSES } from '../src/core/bosses.js';
 import { holdsLeft, pressInfo } from '../src/core/game.js';
-import { priceOf } from '../src/core/shop.js';
+import { needsPiece, offerTier, OFFER_WEIGHTS, priceOf } from '../src/core/shop.js';
+import { RARITY } from '../src/core/pieces.js';
 import de from '../src/lang/de.js';
 import { SCENES, sceneFrames } from '../src/ui/demos.js';
-import { helperFrames, SUPPLY } from '../src/ui/helper-demo.js';
-import { runFrames, shopFrames, STATIONS } from '../src/ui/run-demo.js';
+import { CARD_IDS, cardFrames, helperFrames, SUPPLY } from '../src/ui/helper-demo.js';
+import { rarityFrames, runFrames, shopFrames, STATIONS, TIER_ITEMS } from '../src/ui/run-demo.js';
 
 const results = (page) => SCENES[page].flatMap((scene) =>
   sceneFrames(scene).slice(0, -1).filter((f) => f.tally?.result).map((f) => f.tally.result));
@@ -38,7 +39,7 @@ test('jeder Boss hat ein Beispiel, das seine Störung zeigt', () => {
 
 test('jede Fähigkeit hat ein Beispiel, das ihre Wirkung zeigt', () => {
   const step = (id, source = id) => SCENES[id].flatMap(sceneFrames).map((f) => f.tally?.step).find((s) => s?.id === source)?.value;
-  const values = { crystal: 120, ember: 4, resonance: 80, curse: 1.5, battery: 20, twin: 80, contrast: 60, lead: 60, impact: 100, spark: 50, wax: 100, spring: 40 };
+  const values = { crystal: 120, ember: 4, resonance: 80, curse: 1.5, battery: 20, twin: 80, lead: 60, impact: 100, spark: 50, wax: 100, spring: 40 };
   for (const [id, value] of Object.entries(values)) assert.equal(step(id), value, id);
   assert.equal(step('mirror', 'crystal'), 120);
   assert.deepEqual([...results('bomb'), ...results('sand')], [40, 40]);
@@ -81,12 +82,26 @@ test('die Helfer-Beispiele zeigen den Shop ohne und mit Helfer', () => {
 
 test('nur Beispiele zu Leergeräumt zeigen den Bonus fürs leere Feld', () => {
   const ids = Object.keys(SCENES).filter((id) => SCENES[id].flatMap(sceneFrames).some((f) => f.tally?.step?.source === 'fullClear'));
-  assert.deepEqual(ids.sort(), ['broom', 'fullClear', 'spotless', 'wax']);
+  assert.deepEqual(ids.sort(), ['broom', 'fullClear', 'goodEye', 'spotless', 'wax']);
 });
 
 test('das Eindrehen-Beispiel zeigt den Bonus als eigenen Schritt', () => {
   const steps = sceneFrames(SCENES.spin[0]).map((f) => f.tally?.step?.source).filter(Boolean);
   assert.deepEqual(steps, ['spin']);
+});
+
+test('Shopkarten der Sammlung: jede, die einen Stein braucht, mit echtem Kauf', () => {
+  assert.deepEqual([...CARD_IDS].sort(), Object.keys(OFFER_WEIGHTS).filter((kind) => needsPiece({ kind })).sort());
+  const ends = Object.fromEntries(CARD_IDS.map((id) => [id, cardFrames(id).at(-1)]));
+  for (const id of CARD_IDS) {
+    const frames = cardFrames(id);
+    assert.ok(frames.every((f) => f.ms > 0 && f.note in de), id);
+    assert.ok(ends[id].run.coins < frames[0].run.coins && de[`card.${id}`] && de[`howto.shop.${id}`], id);
+  }
+  assert.deepEqual(CARD_IDS.map((id) => ends[id].run.deck.length), [14, 14, 13, 15]);
+  assert.equal(ends.color.run.deck[ends.color.fresh].color, 'green');
+  assert.equal(ends.ability.run.deck[ends.ability.fresh].ability, 'ember');
+  assert.equal(ends.copy.run.deck[ends.copy.fresh].ability, 'ember');
 });
 
 test('jedes Bild hat eine Dauer', () => {
@@ -105,16 +120,22 @@ test('der Ablauf eines Runs geht durch alle Stationen bis in Etappe 2', () => {
 
 test('der Einkauf zeigt jede Kartenart und Neuwürfeln', () => {
   const frames = shopFrames();
-  for (const kind of ['stone', 'module', 'color', 'ability', 'remove', 'reroll']) assert.ok(frames.some((f) => f.text === `howto.shop.${kind}`), kind);
+  for (const kind of ['stone', 'module', 'color', 'ability', 'remove', 'copy', 'reroll']) assert.ok(frames.some((f) => f.text === `howto.shop.${kind}`), kind);
   const { run } = frames.at(-1);
-  assert.equal(run.deck.length, 14); // einer dazu, einer weg
+  assert.equal(run.deck.length, 15); // einer dazu, einer kopiert, einer weg
+  assert.equal(run.deck.at(-1).ability, 'crystal');
   assert.equal(run.deck[0].ability, 'crystal');
   assert.equal(run.deck[3].color, 'green');
   assert.equal(run.coins, 2);
 });
 
+test('die Seite Seltenheit zeigt jede Karte in ihrer echten Stufe', () => {
+  assert.deepEqual(Object.keys(TIER_ITEMS), ['common', ...Object.keys(RARITY)]);
+  for (const [tier, items] of Object.entries(TIER_ITEMS)) for (const item of items) assert.equal(offerTier(item), tier, JSON.stringify(item));
+});
+
 test('alle Bilder der Abläufe haben Dauer und Text', () => {
-  for (const f of [...runFrames(), ...shopFrames()]) {
+  for (const f of [...runFrames(), ...shopFrames(), ...rarityFrames()]) {
     assert.ok(f.ms > 0);
     assert.ok(f.text in de, f.text);
   }

@@ -10,6 +10,7 @@ import { ABILITIES, MODULES } from './effects.js';
  * fullClear: Multi-Bonus, wenn das Feld danach leer ist, sonst 0,
  * tollRows: Zeilen, deren Blöcke keine Punkte geben (Zöllner); Multi zählt trotzdem,
  * Schrott gibt keine Punkte und zählt für keine Fähigkeit und kein Modul, nur für die Reihe.
+ * modules: Ids oder { id, as }, siehe acting(),
  * facts: weitere Angaben für Fähigkeiten und Module, siehe effects.js.
  */
 export function scoreClear({
@@ -60,8 +61,9 @@ export function scoreClear({
   if (combo > 1) apply('combo', { op: 'multi', value: combo - 1 });
 
   // 5. Module von links nach rechts
-  for (const id of modules) {
-    for (const effect of moduleDefs[id]?.onClear?.(context()) ?? []) apply('module', effect, id);
+  for (const entry of modules) {
+    const { id, as = id } = typeof entry === 'string' ? { id: entry } : entry;
+    for (const effect of moduleDefs[as]?.onClear?.(context()) ?? []) apply('module', effect, id);
   }
 
   return { points, multi, result: points * multi, steps };

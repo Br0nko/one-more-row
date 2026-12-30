@@ -183,8 +183,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .screen > .card { animation: appear .12s steps(4) backwards; }
   .deal > *, #loot-cards > *, #reward-coins > * { animation: appear .16s steps(4) backwards; animation-delay: calc(var(--i) * 60ms + 60ms); }
   .offer.bought { animation: bought .3s steps(5); }
+  /* Lichtstreifen: selten einmal bei neuem Angebot, Raritäten immer wieder */
+  .deal > .offer[data-rank="rare"]::after { animation: shine .6s steps(12) .6s; }
+  .offer[data-rank="veryRare"]::after { animation: shine-again 3.6s steps(72) infinite; }
+  [data-rank="veryRare"] > .show-rank::after { animation: shine-again 3.6s steps(72) infinite; }
+  .tile[data-rank="veryRare"]::after { animation: shine-again 3.6s steps(72) calc(var(--i, 0) * 90ms) infinite backwards; } /* als Welle durchs Raster */
 }
+#reward.again * { animation: none; } /* zweite Karte mit dem Beutesack */
 @keyframes appear { from { opacity: 0; transform: translateY(10px); } }
+@keyframes shine { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+@keyframes shine-again { 0%, 20% { background-position: 130% 0; } 40%, 100% { background-position: -30% 0; } }
 @keyframes bought { from { opacity: 1; filter: brightness(2); } }
 #combo, #shop-coins { display: inline-block; }
 #shop-coins { --bump: 1.2; transform-origin: right; }
@@ -464,10 +472,29 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .shop:has(.offer:nth-child(5)) { max-width: 880px; } /* Schaufenster */
 .offer { display: grid; grid-template-rows: auto 72px auto 1fr auto auto; gap: 8px; padding: 10px; text-align: center; background: var(--c-dusk); }
 .offer .kind { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; color: var(--c-mist); }
+.counter:has(.offer:nth-child(5)) .kind { gap: 4px; font-size: 13px; white-space: nowrap; }
 .offer .picture { display: grid; place-items: center; background: var(--c-night); }
 .offer p { font-size: 14px; color: var(--c-mist); }
 .shop small { color: var(--c-orange); font-size: 14px; }
 .price { grid-row: 6; border-color: var(--c-yellow); color: var(--c-yellow); } /* unter dem Grund, damit alle Preise auf einer Höhe stehen */
+/* Seltenheit: Rahmen und Wort in ihrer Farbe, normale Karten bleiben schlicht */
+.offer { position: relative; }
+[data-rank="uncommon"] { --rank: var(--c-green); }
+[data-rank="rare"] { --rank: var(--c-pink); }
+[data-rank="veryRare"] { --rank: var(--c-yellow); }
+.offer:is([data-rank="uncommon"], [data-rank="rare"], [data-rank="veryRare"]) { box-shadow: inset 0 0 0 2px var(--rank); }
+.rank { color: var(--rank, inherit); }
+.offer[data-rank="rare"] { background: color-mix(in srgb, var(--rank) 12%, var(--c-dusk)); } /* Gelb würde darauf grau */
+.offer[data-rank="veryRare"]:not(.sold) { box-shadow: inset 0 0 0 2px var(--rank), 0 0 12px color-mix(in srgb, var(--rank) 45%, transparent); }
+.offer:is([data-rank="rare"], [data-rank="veryRare"]):not(.sold)::after,
+.tile[data-rank="veryRare"]:not(.locked)::after,
+[data-rank="veryRare"] > .show-rank::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 44%, rgb(246 244 255 / .16) 44% 50%, transparent 50% 53%, rgb(246 244 255 / .16) 53% 55%, transparent 55%) 130% 0 / 300% 100% no-repeat;
+}
 .offer.sold { opacity: .4; }
 .shop .pair > * { flex: 1; min-width: 0; }
 .shop .pair .btn { width: 100%; padding: 0 4px; font-size: 16px; }
@@ -598,7 +625,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   gap: 10px 16px;
 }
 #collection header { grid-area: head; }
-#collection-tabs { grid-area: tabs; grid-template-columns: repeat(5, 1fr); }
+#collection-tabs { grid-area: tabs; grid-template-columns: repeat(6, 1fr); }
 #collection-tabs .btn { display: grid; align-content: center; justify-items: center; }
 #collection-tabs small { color: var(--c-mist); font-size: 12px; }
 .collection-list {
@@ -622,7 +649,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .collection-detail.locked p { color: var(--c-orange); }
 .tile { display: grid; grid-template-rows: 40px auto; justify-items: center; align-items: center; gap: 4px; min-width: 0; padding: 6px 2px; font-size: 13px; line-height: 1.1; }
 .tile:focus-visible { outline-offset: -4px; }
-.tile[aria-pressed="true"] { border-color: var(--c-cyan); color: var(--c-cyan); }
+/* Seltenheit wie im Shop; Gewähltes bekommt einen doppelten Rahmen, damit es zwischen den Farben auffällt */
+.tile { position: relative; }
+.tile:is([data-rank="uncommon"], [data-rank="rare"], [data-rank="veryRare"]) { border-color: var(--rank); }
+.tile[data-rank="rare"]:not(.locked) { background: color-mix(in srgb, var(--rank) 16%, var(--c-dusk)); }
+.tile[data-rank="veryRare"]:not(.locked) { box-shadow: 0 0 6px color-mix(in srgb, var(--rank) 60%, transparent); }
+.tile.locked[data-rank]:not([data-rank="common"]) { border-color: color-mix(in srgb, var(--rank) 50%, var(--c-dusk)); }
+.tile.tile[aria-pressed="true"] { border: 2px solid var(--c-cyan); box-shadow: inset 0 0 0 2px var(--c-cyan); color: var(--c-cyan); }
+.collection-detail:is([data-rank="uncommon"], [data-rank="rare"], [data-rank="veryRare"]) { box-shadow: inset 0 0 0 2px var(--rank); }
 /* gestrichelt, damit Gesperrtes auch ohne Farbe auffällt */
 .tile.locked { border-style: dashed; }
 .tile.locked > :first-child { opacity: .3; }
@@ -643,9 +677,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
     gap: 6px;
   }
   /* drei oben, zwei breitere darunter */
-  #collection-tabs { grid-template-columns: repeat(6, 1fr); }
-  #collection-tabs .btn { grid-column: span 2; }
-  #collection-tabs .btn:nth-child(n + 4) { grid-column: span 3; }
+  #collection-tabs { grid-template-columns: repeat(3, 1fr); }
   .collection-list { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; }
   .tile { grid-template-rows: 36px; padding: 2px; }
   .tile span { display: none; }
@@ -666,8 +698,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
     padding: 6px 12px;
   }
   #collection header { padding: 0; }
-  #collection-tabs { grid-template-columns: repeat(5, minmax(66px, 1fr)); gap: 4px; overflow-x: auto; }
-  #collection-tabs .btn, #collection-tabs .btn:nth-child(n + 4) { grid-column: auto; padding: 0; font-size: 11px; }
+  #collection-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  #collection-tabs .btn { padding: 0; font-size: 11px; }
   .collection-list { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 4px; }
   .tile { grid-template-rows: 36px; padding: 2px; }
   .tile span { display: none; }
@@ -755,6 +787,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border-color: var(--c-yellow);
 }
 .loot-card > :first-child { grid-row: 1 / 4; justify-self: center; }
+.loot-card:is([data-rank="uncommon"], [data-rank="rare"], [data-rank="veryRare"]) canvas { outline: 2px solid var(--rank); outline-offset: 2px; }
 .loot-card canvas { display: block; image-rendering: pixelated; }
 .loot-card i { font: normal 28px ui-monospace, Consolas, monospace; color: var(--c-yellow); }
 .loot-card b, .loot-card span, .loot-card small { grid-column: 2; }
@@ -782,6 +815,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .demo-shop { height: 192px; padding: 8px 6px; background: var(--c-black); }
 .demo-shop .show-shop { gap: 10px; }
 .demo-shop .show-head { height: 32px; }
+.demo-shop .show-card-shop { gap: 6px; }
+.demo-shop .show-card-shop .show-head { height: 22px; font-size: 14px; }
 .demo-shop .show-cards { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .show-card.mark { border-color: var(--c-green); }
 .show-card.blocked { border-color: var(--c-red); }
@@ -833,6 +868,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .show-modules { display: flex; gap: 4px; }
 .show-purse { margin-left: auto; color: var(--c-yellow); }
 .show-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.show-card:is([data-rank="uncommon"], [data-rank="rare"], [data-rank="veryRare"]) { border-color: var(--rank); }
+.show-ranks { display: grid; gap: 6px; }
+.show-ranks > div { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); align-items: center; gap: 6px; transition: opacity .2s; }
+.show-ranks .dim { opacity: .35; }
+.show-rank { position: relative; display: grid; place-items: center; height: 50px; border: 2px solid var(--rank, var(--c-steel)); background: var(--c-dusk); }
+[data-rank="rare"] > .show-rank { background: color-mix(in srgb, var(--rank) 16%, var(--c-dusk)); }
+[data-rank="veryRare"] > .show-rank { box-shadow: 0 0 6px color-mix(in srgb, var(--rank) 60%, transparent); }
 .show-loot { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .show-card { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 5px 2px; border: 2px solid var(--c-haze); background: var(--c-dusk); }
 .show-card b { font-size: 15px; color: var(--c-yellow); }
@@ -843,8 +885,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .show-shop .swatch { width: 24px; height: 24px; }
 .show-deck { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; height: 63px; }
 .show-deck > div { display: grid; place-items: center; height: 30px; background: var(--c-dusk); }
-.howto-view .pick { border-color: var(--c-white); outline: 2px solid var(--c-white); }
-.howto-view .fresh { outline: 2px solid var(--c-green); }
+:is(.howto-view, .demo-shop) .pick { border-color: var(--c-white); outline: 2px solid var(--c-white); }
+:is(.howto-view, .demo-shop) .fresh { outline: 2px solid var(--c-green); }
 .howto-text { min-height: 76px; text-align: left; font-size: 15px; }
 .howto-nav { display: flex; gap: 8px; }
 .howto-nav .btn-main { flex: 1; }
@@ -904,7 +946,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #reward-coins { grid-area: 1 / 2 / span 2 / 3; }
   #reward .card:has(.loot:not([hidden])) { grid-template-rows: auto auto auto 1fr; }
   .card:has(.loot:not([hidden])) #reward-coins { grid-area: 3 / 1; }
-  .card:has(.loot:not([hidden])) .news { grid-area: 4 / 1; }
+  #reward .card:has(.loot:not([hidden])) .news { grid-area: 4 / 1; }
   .loot { grid-area: 1 / 2 / -1 / 3; }
   .loot h3 { margin-bottom: 4px; }
   #loot-cards { gap: 6px; }
@@ -928,6 +970,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .offer:has(small) .kind { visibility: hidden; }
   /* fünf Karten: der Name bekommt die ganze Breite */
   .counter:has(.offer:nth-child(5)) .offer { grid-template: "picture kind price" auto "title title title" auto "text text text" 1fr / 52px minmax(0, 1fr) auto; }
+  .counter:has(.offer:nth-child(5)) .kind { font-size: 12px; white-space: normal; line-height: 1.1; }
   .counter:has(.offer:nth-child(5)) .kind canvas { display: none; }
   .counter:has(.offer:nth-child(5)) .offer :is(.kind, small) { align-self: center; }
   #shop > .card:not(.stock) > .pair { position: sticky; bottom: -6px; background: var(--c-night); }
@@ -942,7 +985,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 @media (orientation: landscape) and (max-width: 700px) and (max-height: 500px) {
   #collection .card { grid-template-columns: 196px minmax(0, 1fr); gap: 6px 8px; padding: 6px 8px; }
-  #collection-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+  #collection-tabs { gap: 3px; }
   #collection-tabs .btn { font-size: 10px; }
 }
 @media (orientation: landscape) and (min-width: 560px) and (max-height: 345px) {

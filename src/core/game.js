@@ -4,7 +4,7 @@ import {
 import { BOSSES, startBoard } from './bosses.js';
 import { DEFAULTS } from './config.js';
 import { createStarterDeck, fillQueue } from './deck.js';
-import { ABILITIES, CURSE_COINS, MAX_EXTRA_STONES, MODULES, slotted } from './effects.js';
+import { ABILITIES, acting, CURSE_COINS, MAX_EXTRA_STONES, MODULES, slotted } from './effects.js';
 import { resolveLanding } from './landing.js';
 import { shapeCells } from './pieces.js';
 import { activeCells, rotate } from './rotation.js';
@@ -42,6 +42,10 @@ export function createRound({ seed, deck = createStarterDeck(), modules = [], bo
     charge: 0, // gesprengte Punkte für die nächste Räumung (Recycler)
     blasts: 0, // gesprengte Blöcke für die nächste Räumung (Kettenreaktion)
     waited: 0, // Steine seit der letzten Räumung (Geduld)
+    rested: 0, // Steine ohne Räumung, die die Combo gerade übersteht (Atempause)
+    drift: 0, // Reihen, die Sand seit der letzten Räumung fiel (Treibsand)
+    wind: false, // der nächste Stein wird zu Sand (Wüstenwind)
+    minted: 0, // Münzen des Prägestempels in dieser Runde
     echo: 0, // Punkte der vorigen Räumung, solange die Combo läuft (Nachhall)
     bestCombo: 0,
     modules,
@@ -86,6 +90,16 @@ function isSpun(board, active) {
     !fits(board, activeCells({ ...active, x: active.x + dx, y: active.y + dy })));
 }
 
+/** Module, die beim nächsten Ablegen wirken, ohne das vom Kurzschluss: [{ id, as }] */
+function working(state) {
+  const off = fuseInfo(state)?.off ?? null;
+  return acting(state.modules).filter((_, i) => i !== off);
+}
+
+/** Summe einer Eigenschaft über diese Module. */
+const sumOf = (acts, key) => acts.reduce((sum, { as }) => sum + (MODULES[as][key] ?? 0), 0);
+const digsOf = (acts) => 1 + sumOf(acts, 'extraDigs');
+
 /**
  * Wo und als was der aktive Stein liegen bleibt, Spiegel, Sand und Bombe eingerechnet.
  * blasted: Blöcke, die er dabei wegsprengt
@@ -93,7 +107,7 @@ function isSpun(board, active) {
 export function landingPreview(state) {
   if (!state.active) return null;
   const { piece } = state.active;
-  const { cells, block, blasted } = resolveLanding(state.board, activeCells(landing(state)), piece);
+  const { cells, block, blasted } = resolveLanding(state.board, activeCells(landing(state)), piece, digsOf(working(state)));
   return { cells, piece: block, blasted };
 }
 
@@ -171,8 +185,15 @@ function takeNext(state) {
   return { piece, state: { ...state, ...filled, queue, drawn: state.drawn + filled.queue.length - known } };
 }
 
+/** Wüstenwind: Der Stein wird für dieses Ablegen zu Sand, `was` merkt sich seine Fähigkeit fürs Haltefeld. */
+const blown = (piece, { wind }) => (wind && piece.ability !== 'sand' ? { ...piece, ability: 'sand', was: piece.ability } : piece);
+function calm({ was, ...piece }) {
+  return was === undefined ? piece : { ...piece, ability: was };
+}
+
 function spawnNext(before, events) {
-  const { piece, state } = takeNext(before);
+  const { piece: drawn, state } = takeNext(before);
+  const piece = blown(drawn, state);
   const active = spawnPosition(piece, state);
   if (!fits(state.board, activeCells(active))) {
     return {
@@ -186,11 +207,12 @@ function spawnNext(before, events) {
 function hold(state) {
   if (state.holdUsed || holdsLeft(state) === 0) return rejected(state, 'held');
   const taken = state.held ? { piece: state.held, state } : takeNext(state);
-  const active = spawnPosition(taken.piece, state);
+  const piece = blown(taken.piece, state);
+  const active = spawnPosition(piece, state);
   if (!fits(state.board, activeCells(active))) return rejected(state, 'held');
   return {
-    state: { ...taken.state, active, held: state.active.piece, holdUsed: true, holds: state.holds + 1 },
-    events: [{ type: 'held', piece: state.active.piece }, { type: 'spawned', piece: taken.piece }],
+    state: { ...taken.state, active, held: calm(state.active.piece), holdUsed: true, holds: state.holds + 1 },
+    events: [{ type: 'held', piece: calm(state.active.piece) }, { type: 'spawned', piece }],
   };
 }
 
@@ -223,45 +245,51 @@ function drop(state) {
     type: 'landed', piece, cells: landedCells, distance: landed.y - state.active.y, board,
   }];
 
-  const { cells, block, copied, blasted, moves } = resolveLanding(state.board, landedCells, dropped);
+  const acts = working(state);
+  const sum = (key) => sumOf(acts, key);
+  const { cells, block, copied, blasted, moves } = resolveLanding(state.board, landedCells, dropped, digsOf(acts));
   if (copied) {
     board = placeBlocks(state.board, landedCells, block);
     events.push({ type: 'copied', ability: copied, cells: landedCells, board });
   }
 
-  const off = fuseInfo(state)?.off ?? null;
-  const working = state.modules.filter((_, i) => i !== off);
-  const modules = working.map((id) => MODULES[id]);
-  let { score, charge, blasts, extra, bonusCoins } = state;
-  let echo = 0;
+  const modules = acts.map(({ as }) => MODULES[as]);
+  let { score, charge, blasts, drift, extra, bonusCoins, minted } = state;
   const ground = removeBlocks(state.board, blasted);
   if (blasted.length > 0) {
-    const factor = modules.reduce((sum, m) => sum + (m.storesBlast ?? 0), 0);
-    for (const { block: { ability, scrap } } of blasted) {
-      if (!scrap) charge += factor * (state.config.pointsPerBlock + (ABILITIES[ability]?.blockPoints ?? 0));
+    const own = blasted.filter(({ block: b }) => !b.scrap); // Schrott zählt für kein Modul
+    if (modules.some((m) => m.storesBlast)) {
+      for (const { block: { ability } } of own) charge += state.config.pointsPerBlock + (ABILITIES[ability]?.blockPoints ?? 0);
     }
-    if (modules.some((m) => m.countsBlast)) blasts += blasted.length;
+    if (modules.some((m) => m.countsBlast)) blasts += own.length;
     board = placeBlocks(ground, landedCells, block);
     events.push({ type: 'blasted', blocks: blasted, charge, blasts, board });
   }
   if (moves.length > 0) {
     board = placeBlocks(ground, cells, block);
+    if (blasted.length === 0 && modules.some((m) => m.storesFall)) drift += moves.reduce((n, { from, to }) => n + to[1] - from[1], 0);
     // whole: sinkt als ganzer Stein, statt zu rieseln
-    events.push({ type: 'fell', moves, whole: blasted.length > 0, board });
+    events.push({ type: 'fell', moves, whole: blasted.length > 0, drift, board });
   }
 
   const rows = fullRows(board);
-  let combo = 0;
+  // Ohne Räumung reißt die Combo, außer sie übersteht diesen Stein
+  const rests = rows.length === 0 && state.combo > 0 && state.rested < sum('comboRests');
+  let combo = rests ? state.combo : 0;
+  let echo = rests ? state.echo : 0;
   if (rows.length > 0) {
-    const steps = modules.reduce((sum, m) => sum + (m.extraCombo?.({ ability: block.ability }) ?? 0), 0);
+    const steps = modules.reduce((n, m) => n + (m.extraCombo?.({ ability: block.ability }) ?? 0), 0);
     combo = state.combo + 1 + steps;
     const cleared = clearRows(board, rows);
-    const remaining = cleared.board.flat().filter(Boolean).length;
+    const blocksLeft = cleared.board.flat().filter(Boolean).length;
+    const remaining = blocksLeft <= sum('emptyUpTo') ? 0 : blocksLeft;
     const spun = isSpun(state.board, landed);
     const facts = {
       board, remaining, height: stackHeight(board), deckSize: state.deck.length, deck: state.deck,
       shape: piece.shape, ability: block.ability, placed, waited: state.waited,
-      charge, blasts, echo: state.combo > 0 ? state.echo : 0,
+      freeCols: cleared.board[0].filter((_, x) => cleared.board.every((line) => !line[x])).length,
+      favour: { shape: { extra: sum('extraShape') }, color: { wide: 1 + sum('extraColors') } },
+      charge, blasts, drift, echo: state.combo > 0 ? state.echo : 0,
       left: stonesLeft({ ...state, placed }), coins: state.purse + bonusCoins,
     };
     board = cleared.board;
@@ -270,7 +298,7 @@ function drop(state) {
       rows: rows.length,
       combo,
       pointsPerBlock: state.config.pointsPerBlock,
-      modules: working,
+      modules: acts,
       facts,
       tollRows: state.config.tollRows,
       spin: spun ? state.config.spinMulti ?? 0 : 0,
@@ -279,16 +307,29 @@ function drop(state) {
     score += scored.result;
     charge = 0;
     blasts = 0;
+    drift = 0;
     echo = scored.points;
     const gains = clearGains(cleared.removed, board);
+    const gainers = [];
+    const own = cleared.removed.filter(({ block: b }) => !b.scrap);
+    for (const { id, as } of acts) {
+      const { coins = 0, stones = 0 } = MODULES[as].gains?.({ rows: rows.length, removed: own, minted }) ?? {};
+      if (coins || stones) gainers.push(id);
+      if (as === 'mint') minted += coins;
+      gains.coins += coins;
+      gains.stones += stones;
+    }
     bonusCoins += gains.coins;
     extra = Math.min(MAX_EXTRA_STONES, extra + gains.stones);
-    events.push({ type: 'cleared', rows, tollRows: state.config.tollRows, blocks: cleared.removed, combo, board, coins: gains.coins, stones: extra - state.extra, ...scored });
+    events.push({ type: 'cleared', rows, tollRows: state.config.tollRows, blocks: cleared.removed, combo, waited: state.waited, board, coins: gains.coins, stones: extra - state.extra, gainers, ...scored });
   }
 
   const next = {
-    ...state, board, score, combo, charge, blasts, echo, placed, extra, bonusCoins,
-    waited: rows.length > 0 ? 0 : state.waited + 1,
+    ...state, board, score, combo, charge, blasts, drift, echo, placed, extra, bonusCoins, minted,
+    rested: rests ? state.rested + 1 : 0,
+    // Was der Wind verwandelt hat, weckt ihn nicht noch einmal
+    wind: block.ability === 'sand' && piece.was === undefined && modules.some((m) => m.sandNext),
+    waited: rows.length === 0 ? state.waited + 1 : sum('keepsWait') ? Math.floor(state.waited * (1 - 0.5 ** sum('keepsWait'))) : 0,
     bestCombo: Math.max(state.bestCombo, combo),
     active: null, holdUsed: false,
   };

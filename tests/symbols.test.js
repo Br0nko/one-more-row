@@ -5,7 +5,7 @@ import { PALETTE } from '../src/ui/palette.js';
 import { ABILITY_MOTIFS } from '../src/ui/sprites.js';
 import { ABILITY_SYMBOLS, COLORS, GROUNDS, MODULE_SYMBOLS, SIGNS } from '../src/ui/symbols.js';
 
-const drawn = Object.keys(MODULES).filter((id) => !MODULES[id].supplies); // Lieferanten sind Lkw
+const drawn = Object.keys(MODULES).filter((id) => !MODULES[id].supplies && !MODULES[id].trades); // Lieferanten sind Lkw, Händler Marktstände
 
 test('Jede Fähigkeit und jedes Modul hat genau ein Symbol', () => {
   assert.deepEqual(Object.keys(MODULE_SYMBOLS).sort(), drawn.sort());

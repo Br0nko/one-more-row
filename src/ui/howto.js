@@ -15,7 +15,7 @@ const VALUES = {
   round: REWARDS.round, boss: REWARDS.boss, per: REWARDS.stonesPerCoin, short: MODES.short.length, full: MODES.full.length,
 };
 
-const PAGES = ['goal', 'controls', 'hold', 'score', 'combo', 'spin', 'fullClear', 'abilities', 'modules', 'run', 'shop'];
+const PAGES = ['goal', 'controls', 'hold', 'score', 'combo', 'spin', 'fullClear', 'abilities', 'modules', 'run', 'shop', 'rarity'];
 
 let page = 0;
 

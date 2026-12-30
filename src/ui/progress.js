@@ -22,7 +22,7 @@ export function tasksFromLog(runs) {
     fullWin: runs.some((r) => r.end === 'won' && r.lines.some((line) => line.includes(': won full '))),
     coins12: some(/coins (\d+)$/, (n) => n >= 12),
     closeWin: some(/: won .*stones (\d+)/, (n) => n >= 21),
-    smallShape: some(/^shop stone (?:splinter|corner)()/, () => true),
+    smallShape: some(/^shop stone (?:splinter|twig|shortBar|corner)()/, () => true),
   };
   return Object.keys(TASKS).filter((id) => proofs[id]);
 }

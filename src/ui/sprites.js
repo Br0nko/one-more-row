@@ -1,4 +1,4 @@
-import { MODULES } from '../core/effects.js';
+import { ABILITIES, MODULES } from '../core/effects.js';
 import { shard } from './backdrop.js';
 import { PALETTE } from './palette.js';
 import { ABILITY_SYMBOLS, COLORS, GROUNDS, MODULE_SYMBOLS, SIGNS } from './symbols.js';
@@ -23,7 +23,6 @@ export const ABILITY_MOTIFS = {
   battery: ['..##..', '######', '#....#', '######', '#....#', '######'],
   refill: ['....#.', '...###', '....#.', '###...', '###...', '###...'],
   twin: ['#..#..', '#..#..', '#..#..', '#..#..', '##.##.', '......'],
-  contrast: ['.####.', '##...#', '##...#', '##...#', '##...#', '.####.'],
 };
 
 // Arten von Karten im Shop
@@ -33,6 +32,7 @@ const SHOP_ICONS = {
   color: { color: 'yellow', motif: ['..##..', '..##..', '.####.', '######', '######', '.####.'] },
   ability: { color: 'green', motif: ['..##..', '######', '.####.', '.####.', '##..##', '......'] },
   remove: { color: 'red', motif: ['#....#', '##..##', '.####.', '.####.', '##..##', '#....#'] },
+  copy: { color: 'orange', motif: ['####..', '#..#..', '#.####', '####.#', '..#..#', '..####'] },
 };
 
 // Lieferanten: immer derselbe Lkw, auf der Ladefläche das Symbol der Kartenart (6 × 6 ab Punkt 1, 2).
@@ -55,6 +55,24 @@ function drawTruck(kind, cssSize) {
   }));
   ctx.fillStyle = PALETTE.white;
   eachPoint(motif, (x, y) => ctx.fillRect(x + 1, y + 2, 1, 1));
+  return canvas;
+}
+
+// Händler: immer derselbe Marktstand in der Farbe der Spielweise, darunter das Muster ihres Steins.
+function drawStall(style, cssSize) {
+  const { canvas, ctx } = iconCanvas(16, 16, cssSize);
+  const fill = (color, ...rect) => {
+    ctx.fillStyle = PALETTE[color];
+    ctx.fillRect(...rect);
+  };
+  fill(GROUNDS.helper.ground, 0, 0, 16, 16);
+  fill('black', 1, 6, 14, 9);
+  for (let x = 1; x < 15; x += 2) fill(x % 4 === 1 ? GROUNDS[style].ground : style === 'color' ? 'black' : 'white', x, 1, 2, x % 4 === 1 ? 5 : 4);
+  fill('mist', 1, 6, 1, 9);
+  fill('mist', 14, 6, 1, 9);
+  ctx.fillStyle = PALETTE.white;
+  const ability = Object.keys(ABILITIES).find((id) => ABILITIES[id].style === style);
+  eachPoint(ABILITY_MOTIFS[ability], (x, y) => ctx.fillRect(x + 5, y + 8, 1, 1));
   return canvas;
 }
 
@@ -204,6 +222,7 @@ export function drawDefeat(ctx, id, { x, y }, pixel, age, white) {
 export function createIcon(kind, id, cssSize = 16) {
   const supplies = kind === 'module' && MODULES[id].supplies;
   if (supplies) return drawTruck(supplies, cssSize);
+  if (kind === 'module' && MODULES[id].trades) return drawStall(MODULES[id].trades, cssSize);
   if (kind === 'shop') {
     const { canvas, ctx } = iconCanvas(8, 8, cssSize);
     ctx.fillStyle = PALETTE[SHOP_ICONS[id].color];

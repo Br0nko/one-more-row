@@ -5,8 +5,9 @@
 //   node tools/bot.mjs loot   …   kurze Runs, in denen der Bot immer dieselbe Beute nimmt; 10 brauchen etwa eine Minute
 //   node tools/bot.mjs gift   …   kurze Runs mit einem Modul als Startgeschenk, zeigt den Wert der Shop-Module; 20 brauchen etwa eine Minute
 //   node tools/bot.mjs values [Anzahl] [erster Startwert]  Punkte je Fähigkeit, Modul, Form und Boss
+//   node tools/bot.mjs shapes …                            nur die Punkte je Spezialform, 200 brauchen etwa eine halbe Minute
 //   node tools/bot.mjs bosses …                            nur die Punkte gegen jeden Boss in jeder Stufe, 100 brauchen etwa eine halbe Minute
-// runs, start und values brauchen mit 50 etwa 40 Sekunden. Nach dem Anpassen mit frischen Startwerten prüfen.
+// runs und start brauchen mit 20 etwa eine Minute, values ebenso. Nach dem Anpassen mit frischen Startwerten prüfen.
 // Die Zahlen taugen zum Vergleichen, nicht als Siegquote eines Menschen.
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -63,10 +64,9 @@ function setups() {
   const decks = groups['Fertige Decks'] = {};
   for (const name of Object.keys(PRESETS)) decks[name] = presetSetup(name);
 
-  const shapes = groups['Zwei Spezialformen dazu'] = { keine: { deck: deckWith([]) } };
+  const shapes = groups[SHAPE_GROUP] = { keine: { deck: deckWith([]) } };
   for (const s of SPECIAL_SHAPES) {
-    const ability = s === 'cross' ? 'ember' : null;
-    shapes[s] = { deck: deckWith([], [[s, ability], [s, ability]]) };
+    shapes[s] = { deck: deckWith([], [[s, null], [s, null]]) }; // auch das Kreuz ohne Fähigkeit, damit nur die Form zählt
   }
   const bosses = groups[BOSS_GROUP] = {};
   const middle = { deck: deckWith([...four('ember'), 'crystal', 'crystal']), modules: ['greenWave'] };
@@ -77,6 +77,8 @@ function setups() {
 }
 
 const BOSS_GROUP = 'Boss gegen ein mittleres Deck';
+const SHAPE_GROUP = 'Zwei Spezialformen dazu';
+const ONLY = { bosses: BOSS_GROUP, shapes: SHAPE_GROUP };
 const LOOT_PLANS = { keine: 'none', Gold: 'coins', Modul: 'module', Stein: 'stone', passend: null };
 
 const GIFTS = ['ohne', 'greenWave', 'regular', 'showcase', 'freeRoll', 'moduleSupplier', 'guidepost', 'extension'];
@@ -153,7 +155,7 @@ async function measureLoot(count, first, kind) {
 }
 
 async function measureValues(count, first, mode) {
-  const jobs = Object.entries(setups()).filter(([group]) => mode !== 'bosses' || group === BOSS_GROUP).flatMap(([group, rows]) => Object.keys(rows).flatMap((name) =>
+  const jobs = Object.entries(setups()).filter(([group]) => !(mode in ONLY) || group === ONLY[mode]).flatMap(([group, rows]) => Object.keys(rows).flatMap((name) =>
     Array.from({ length: count }, (_, i) => ({ kind: 'values', group, name, seed: first + i }))));
   const results = await parallel(jobs);
   const scores = {};
@@ -170,8 +172,8 @@ async function measureValues(count, first, mode) {
 
 if (isMainThread) {
   const [mode = 'runs', count = '50', first = '1'] = process.argv.slice(2);
-  if (![...Object.keys(RUNS), 'loot', 'gift', 'values', 'bosses'].includes(mode) || !(Number(count) > 0) || !(Number(first) >= 0)) {
-    console.error('Aufruf: node tools/bot.mjs runs|start|full|loot|gift|values|bosses [Anzahl] [erster Startwert]');
+  if (![...Object.keys(RUNS), 'loot', 'gift', 'values', 'shapes', 'bosses'].includes(mode) || !(Number(count) > 0) || !(Number(first) >= 0)) {
+    console.error('Aufruf: node tools/bot.mjs runs|start|full|loot|gift|values|shapes|bosses [Anzahl] [erster Startwert]');
     process.exit(1);
   }
   await (mode in RUNS ? measureRuns : ['loot', 'gift'].includes(mode) ? measureLoot : measureValues)(Number(count), Number(first), mode);

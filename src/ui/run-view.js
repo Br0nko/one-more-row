@@ -1,18 +1,18 @@
 import { LOOT, REWARDS, rerollPrice, roundInfo, stagesOf } from '../core/run.js';
 import { slotsOf, slotted } from '../core/effects.js';
-import { priceOf } from '../core/shop.js';
+import { offerTier, priceOf } from '../core/shop.js';
 import { stonesLeft } from '../core/game.js';
 import { STEP } from './backdrop.js';
 import { bossName, t } from './i18n.js';
 import { drawPiece, prepare } from './renderer.js';
-import { rich } from './rich.js';
-import { runFrames, shopFrames, STATIONS } from './run-demo.js';
+import { rankTag, rich } from './rich.js';
+import { rarityFrames, runFrames, shopFrames, STATIONS, TIER_ITEMS } from './run-demo.js';
 import { settings } from './settings.js';
 import { createGhost, createIcon, createSign } from './sprites.js';
 
 // Zeichnet die Abläufe aus run-demo.js auf die Bühne von „So geht's“.
 const $ = (id) => document.getElementById(id);
-const FRAMES = { run: runFrames, shop: shopFrames };
+const FRAMES = { run: runFrames, shop: shopFrames, rarity: rarityFrames };
 export const hasShow = (id) => id in FRAMES;
 
 let timer = 0;
@@ -73,15 +73,19 @@ function drawLoot({ run, pick }) {
   const pictures = { coins: el('i', 'coin', '●'), module: createIcon('module', run.loot.module, 32), stone: stone(run.loot.stone) };
   const names = { coins: `+${REWARDS.loot} ●`, module: t('loot.module'), stone: t('shop.stone') };
   return el('div', 'show-loot', ...LOOT.map((choice, i) =>
-    el('div', `show-card${i === pick ? ' pick' : ''}`, pictures[choice], el('span', '', names[choice]))));
+    el('div', `show-card${i === pick || run.loot.taken?.includes(choice) ? ' pick' : ''}`, pictures[choice], el('span', '', names[choice]))));
 }
 
-const drawCards = (run, { pick, blocked, marks = [] }) => run.shop.offers.map((item, i) =>
-  el('div', `show-card${i === pick ? ' pick' : ''}${marks.includes(i) ? ' mark' : ''}${i === blocked ? ' blocked' : ''}${item.sold ? ' sold' : ''}`,
-    createIcon('shop', item.kind, 16), el('div', 'show-picture', picture(item)), el('b', '', `${priceOf(run, item)} ●`)));
+const drawCards = (run, { pick, blocked, marks = [], ranked }) => run.shop.offers.map((item, i) => {
+  const card = el('div', `show-card${i === pick ? ' pick' : ''}${marks.includes(i) ? ' mark' : ''}${i === blocked ? ' blocked' : ''}${item.sold ? ' sold' : ''}`,
+    createIcon('shop', item.kind, 16), el('div', 'show-picture', picture(item)), el('b', '', priceOf(run, item) ? `${priceOf(run, item)} ●` : t('free')));
+  if (ranked) card.dataset.rank = offerTier(item);
+  return card;
+});
 
 /** Shop eines Helfer-Beispiels, siehe helper-demo.js. */
 export function drawHelper(id, { run, owned, slots, rolling, ...frame }) {
+  if (run.loot) return drawLoot({ run, ...frame });
   const cost = rerollPrice(run);
   const icon = createIcon('module', id, 32);
   icon.classList.toggle('dim', !owned);
@@ -99,19 +103,34 @@ export function drawHelper(id, { run, owned, slots, rolling, ...frame }) {
   return node;
 }
 
+const drawDeck = (deck, target, fresh) => el('div', 'show-deck', ...deck.map((piece, i) =>
+  el('div', i === target ? 'pick' : i === fresh ? 'fresh' : '', stone(piece))));
+
+/** Kauf einer Karte, die einen Stein im Deck verändert, siehe cardFrames(). */
+export const drawCardShop = ({ run, target, fresh, ...frame }) => el('div', 'show-shop show-card-shop',
+  el('div', 'show-cards', ...drawCards(run, frame)),
+  el('div', 'show-head', el('span', '', t('shopDeck', { n: run.deck.length })), el('b', 'show-purse', `${run.coins} ●`)),
+  drawDeck(run.deck, target, fresh));
+
 function drawShop({ run, pick, target, fresh, rolling, deck }) {
-  const cards = drawCards(run, { pick });
+  const cards = drawCards(run, { pick, ranked: true });
   const head = el('div', 'show-head',
     el('span', `show-reroll${rolling ? ' pick' : ''}`, t('reroll')),
     el('span', 'show-modules', ...run.modules.map((id) => createIcon('module', id, 24))),
     el('b', 'show-purse', `${run.coins} ●`));
   const node = el('div', 'show-shop', head, el('div', 'show-cards', ...cards));
   if (deck) {
-    node.append(el('small', '', t('shopDeck', { n: run.deck.length })), el('div', 'show-deck', ...run.deck.map((piece, i) =>
-      el('div', i === target ? 'pick' : i === fresh ? 'fresh' : '', stone(piece)))));
+    node.append(el('small', '', t('shopDeck', { n: run.deck.length })), drawDeck(run.deck, target, fresh));
   }
   return node;
 }
+
+/** Alle vier Stufen untereinander, je mit drei Beispielen; tier hebt eine hervor. */
+const drawRarity = ({ tier }) => el('div', 'show-ranks', ...Object.entries(TIER_ITEMS).map(([rank, items]) => {
+  const row = el('div', tier && tier !== rank ? 'dim' : '', rankTag(rank), ...items.map((item) => el('div', 'show-rank', picture(item))));
+  row.dataset.rank = rank;
+  return row;
+}));
 
 /** Kleines Feld mit Punktestand daneben. Bleibt über die Bilder einer Runde stehen. */
 function createBoard({ board }, paint) {
@@ -154,7 +173,7 @@ function drawTrack(id, jump) {
   }));
 }
 
-const VIEWS = { map: drawMap, coins: drawCoins, loot: drawLoot, shop: drawShop };
+const VIEWS = { map: drawMap, coins: drawCoins, loot: drawLoot, shop: drawShop, rarity: drawRarity };
 
 /** Spielt einen Ablauf in Schleife. values: Zahlen für die Texte, paint: zeichnet das kleine Feld */
 export function playShow(id, values, paint) {

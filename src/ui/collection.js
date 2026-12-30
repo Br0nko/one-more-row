@@ -1,11 +1,13 @@
 import { BOSSES } from '../core/bosses.js';
-import { ABILITIES, isHelper, MODULES } from '../core/effects.js';
-import { createPiece, shapeCells, SHAPES } from '../core/pieces.js';
+import { ABILITIES, isHelper, MODULES, PLAYSTYLES, tierOf } from '../core/effects.js';
+import { createPiece, RARITY, rarityOf, shapeCells, SHAPES } from '../core/pieces.js';
+import { MIN_DECK, PRICES } from '../core/shop.js';
 import { taskFor, TASKS } from '../core/unlocks.js';
 import { playDemo, stopDemo } from './demo-view.js';
+import { CARD_IDS } from './helper-demo.js';
 import { t } from './i18n.js';
 import { progress } from './progress.js';
-import { abilityTag, moduleTags, rich, shapeTag, styleTags } from './rich.js';
+import { abilityTag, moduleTags, rankTag, rich, shapeTag, styleTags } from './rich.js';
 import { drawPiece } from './renderer.js';
 import { createGhost, createIcon } from './sprites.js';
 
@@ -23,16 +25,26 @@ function shapeIcon(shape, cell = 8) {
 }
 
 const text = (prefix) => (id) => t(`${prefix}.${id}.text`);
-const moduleGroup = { tasks: 'modules', icon: (id) => createIcon('module', id, 32), name: 'module', text: text('module') };
+const moduleGroup = { tasks: 'modules', icon: (id) => createIcon('module', id, 32), name: 'module', text: text('module'), tier: tierOf };
+/** Wirkung und Preis der Shopkarten, die einen Stein im Deck verändern. */
+const cardText = (id) => `${t(`howto.shop.${id}`)} · ${t(`card.${id}`, { price: PRICES[id] ?? Math.min(...Object.values(PRICES.abilities)) + PRICES.giveAbility, min: MIN_DECK })}`;
+const cardTier = (id) => (id === 'copy' ? 'veryRare' : 'common');
+const TIERS = ['common', ...Object.keys(RARITY)];
+/** Von Normal bis Rarität, innerhalb einer Stufe in der bisherigen Reihenfolge. */
+const byTier = (ids, tier) => [...ids].sort((a, b) => TIERS.indexOf(tier(a)) - TIERS.indexOf(tier(b)));
 const GROUPS = {
-  abilities: { ids: Object.keys(ABILITIES), icon: (id) => createIcon('ability', id, 32), name: 'ability', text: text('ability') },
-  modules: { ids: Object.keys(MODULES).filter((id) => !isHelper(id)), ...moduleGroup },
-  helpers: { ids: Object.keys(MODULES).filter(isHelper), ...moduleGroup },
-  shapes: { ids: Object.keys(SHAPES), icon: (id) => shapeIcon(id), still: (id) => shapeIcon(id, 32), name: 'shape', text: (id) => t('blocks', { n: shapeCells(id).length }) },
+  abilities: { ids: byTier(Object.keys(ABILITIES), tierOf), icon: (id) => createIcon('ability', id, 32), name: 'ability', text: text('ability'), tier: tierOf },
+  modules: { ids: PLAYSTYLES.flatMap((style) => byTier(Object.keys(MODULES).filter((id) => MODULES[id].style === style), tierOf)), ...moduleGroup },
+  helpers: { ids: byTier(Object.keys(MODULES).filter(isHelper), tierOf), ...moduleGroup },
+  shapes: { ids: Object.keys(SHAPES), icon: (id) => shapeIcon(id), still: (id) => shapeIcon(id, 32), name: 'shape', text: (id) => t('blocks', { n: shapeCells(id).length }), tier: rarityOf },
+  cards: { ids: byTier(CARD_IDS, cardTier), icon: (id) => createIcon('shop', id, 32), name: 'shop', text: cardText, rank: cardTier },
   bosses: { ids: Object.keys(BOSSES), icon: (id) => createGhost(id, 36), name: 'boss', text: (id) => t(`boss.${id}.more`).replace(/\b(I+) /g, '$1\u00a0'), wide: true },
 };
 // Spielarten stehen im Menü „Neuer Run“, gemeldet werden sie wie alles andere
 const NEWS = { ...GROUPS, modes: { ids: Object.values(TASKS).flatMap((task) => task.modes ?? []), name: 'mode' } };
+
+/** Farbe der Kachel und der Beschreibung, wie im Shop. */
+const rankOf = ({ rank, tier }, id) => (rank ?? tier)?.(id) ?? 'common';
 
 let shown = 'abilities'; // gewählte Kategorie
 const picked = {}; // je Kategorie der gewählte Eintrag, sonst der erste
@@ -60,12 +72,13 @@ function drawDetail() {
   const label = { abilities: abilityTag, shapes: shapeTag }[shown]?.(id) ?? t(`${group.name}.${id}`);
   name.append(label, ...(group.name === 'module' ? moduleTags(id) : []), ...(shown === 'abilities' ? styleTags(id) : []));
   const line = document.createElement('p');
-  line.append(...(task ? [t(`task.${task}`)] : rich(group.text(id))));
+  line.append(...(task ? [t(`task.${task}`)] : [...rich(group.text(id)), ...(group.tier ? [' · ', rankTag(group.tier(id))] : [])]));
   $('collection-detail').className = task ? 'collection-detail locked' : 'collection-detail';
+  $('collection-detail').dataset.rank = task ? 'common' : rankOf(group, id);
   $('collection-detail').replaceChildren(name, line);
 }
 
-function tile(id) {
+function tile(id, i) {
   const group = GROUPS[shown];
   const node = document.createElement('button');
   const name = document.createElement('span');
@@ -73,6 +86,8 @@ function tile(id) {
   node.type = 'button';
   node.className = locked ? 'btn tile locked' : 'btn tile';
   node.dataset.id = id;
+  node.dataset.rank = rankOf(group, id);
+  node.style.setProperty('--i', i % 12);
   name.textContent = t(`${group.name}.${id}`);
   node.setAttribute('aria-label', name.textContent + (locked ? `, ${t('locked')}` : ''));
   node.append(group.icon(id), name);

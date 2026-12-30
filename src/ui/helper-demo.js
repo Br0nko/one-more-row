@@ -1,10 +1,13 @@
-import { MODULES } from '../core/effects.js';
-import { buyOffer, createRun, offersFor, openShop, reroll } from '../core/run.js';
+import { ABILITIES, MODULES, tierOf } from '../core/effects.js';
+import { buyOffer, createRun, lootFor, offersFor, openShop, reroll, takeLoot } from '../core/run.js';
+import { rarityOf } from '../core/pieces.js';
 import { OFFER_COUNT, PRICES } from '../core/shop.js';
 
-// Beispiele der Helfer für die Sammlung: derselbe Shop erst ohne, dann mit dem Helfer. Rein und getestet.
+// Beispiele aus dem Shop für die Sammlung. Rein und getestet.
+// Helfer: derselbe Shop erst ohne, dann mit dem Helfer. Karten, die einen Stein verändern: der Kauf im Deck.
 //
 // Bild: { run, ms, owned, marks?, pick?, rolling?, slots?, note? }
+// Mit run.loot ist statt des Shops die Beute zu sehen, pick ist dann der Platz der Karte.
 // owned: Helfer im Besitz, marks: hervorgehobene Karten, blocked: Karte ohne freien Platz, slots: Plätze zeigen
 // note: Hinweis darunter, { key } als Text oder { kind, vars: { n, total } } als Zählung einer Kartenart
 const READ = 2600;
@@ -64,6 +67,18 @@ function slotFrames(id) {
   ];
 }
 
+/** Derselbe Shop ohne und mit Helfer; mit ihm kommen zwei Karten, auf die test zutrifft. */
+function moreFrames(id, test) {
+  const own = (run) => run.shop.offers.flatMap((o, i) => (test(o) ? [i] : []));
+  let seed = 1;
+  while (own(shopWith([], null, seed)).length !== 0 || own(shopWith([id], null, seed)).length !== 2) if (++seed > 5000) throw new Error(`Kein Beispiel für ${id}`);
+  return [[], [id]].map((modules) => {
+    const run = shopWith(modules, null, seed);
+    return { run, owned: modules.length > 0, marks: own(run), ms: READ };
+  });
+}
+const isRare = ({ kind, id, shape }) => kind === 'copy' || ['rare', 'veryRare'].includes(kind === 'module' ? tierOf(id) : kind === 'stone' ? rarityOf(shape) : null);
+
 const FRAMES = {
   regular: () => [[], ['regular']].map((modules) => ({
     run: shopWith(modules, [plain('bar', 'pink'), offer('remove', PRICES.remove), module('amplifier'), module('seal')]),
@@ -81,6 +96,25 @@ const FRAMES = {
     const run = shopWith(base, null, seed);
     return [{ run, owned: modules.length > 0, marks: own(run), ms: READ }];
   }),
+  luckyDip: () => moreFrames('luckyDip', isRare),
+  punchCard: () => {
+    const first = shopWith(['punchCard'], [plain('bar', 'pink'), plain('square', 'red'), module('amplifier'), offer('remove', PRICES.remove)]);
+    const second = buyOffer(first, 0);
+    const third = buyOffer(second, 1);
+    return [
+      { run: first, ms: SHORT }, { run: first, pick: 0, ms: SHORT }, { run: second, pick: 1, ms: SHORT },
+      { run: third, marks: [2, 3], ms: READ }, { run: buyOffer(third, 2), ms: READ },
+    ].map((frame) => ({ ...frame, owned: true }));
+  },
+  lootBag: () => {
+    const run = createRun({ seed: SEED });
+    const loot = (modules) => ({ ...run, phase: 'reward', modules, loot: lootFor(run) });
+    const bag = loot(['lootBag']);
+    return [
+      { run: loot([]), ms: SHORT }, { run: loot([]), pick: 0, ms: READ },
+      { run: bag, owned: true, ms: SHORT }, { run: bag, owned: true, pick: 0, ms: SHORT }, { run: takeLoot(bag, 'coins'), owned: true, pick: 2, ms: READ },
+    ];
+  },
   freeRoll: () => [[], ['freeRoll']].flatMap((modules) => {
     const run = shopWith(modules);
     const owned = modules.length > 0;
@@ -88,8 +122,34 @@ const FRAMES = {
   }),
 };
 
+/** Karten, die einen Stein im Deck verändern: [Karte, gewählter Stein] */
+const CARDS = {
+  color: [offer('color', PRICES.color, { color: 'green' }), 1],
+  ability: [offer('ability', PRICES.abilities.ember + PRICES.giveAbility, { ability: 'ember' }), 0],
+  remove: [offer('remove', PRICES.remove), 5],
+  copy: [offer('copy', PRICES.copy), 0],
+};
+export const CARD_IDS = Object.keys(CARDS);
+
+/** Bild: { run, ms, pick?, target?, fresh?, note } wie bei den Helfern, dazu gewählter und veränderter Stein. */
+export function cardFrames(id) {
+  const [card, target] = CARDS[id];
+  const shop = shopWith([], [plain('stepUp', 'orange'), card, module('tower'), plain('square', 'red')]);
+  const run = id === 'copy' ? { ...shop, deck: shop.deck.map((p, i) => (i === target ? { ...p, ability: 'ember' } : p)) } : shop;
+  const done = buyOffer(run, 1, target);
+  const fresh = { remove: null, copy: done.deck.length - 1 }[id];
+  return [
+    { run, ms: SHORT * 1.5, note: `shop.${id}` },
+    { run, pick: 1, ms: SHORT, note: 'stockHint' },
+    { run, pick: 1, target, ms: SHORT, note: 'stockHint' },
+    { run: done, fresh: fresh === undefined ? target : fresh, ms: READ, note: `shop.${id}` },
+  ];
+}
+
 export function helperFrames(id) {
   if (MODULES[id].supplies) return supplierFrames(id);
   if (MODULES[id].slots) return slotFrames(id);
+  const { trades } = MODULES[id];
+  if (trades) return moreFrames(id, (o) => (MODULES[o.id] ?? ABILITIES[o.ability])?.style === trades);
   return FRAMES[id]();
 }

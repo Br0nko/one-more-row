@@ -26,5 +26,5 @@ const add = (items) => {
 add(Object.keys(ABILITIES).map((id) => [de[`ability.${id}`], createIcon('ability', id, 32), block(id, 16), block(id, 8)]));
 const rank = ([, d]) => (d.helper ? 99 : PLAYSTYLES.indexOf(d.style ?? 'generic'));
 add(Object.entries(MODULES).sort((a, b) => rank(a) - rank(b)).map(([id]) => [de[`module.${id}`], createIcon('module', id, 48), createIcon('module', id, 16)]));
-add(['module', 'stone', 'color', 'ability', 'remove'].map((id) => [id, createIcon('shop', id, 32), createIcon('shop', id, 16)]));
+add(['module', 'stone', 'color', 'ability', 'remove', 'copy'].map((id) => [id, createIcon('shop', id, 32), createIcon('shop', id, 16)]));
 </script>

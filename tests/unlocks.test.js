@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ABILITIES, MODULES } from '../src/core/effects.js';
+import { SPECIAL_SHAPES } from '../src/core/pieces.js';
+import { ABILITIES, MODULES, PLAYSTYLES, tierOf } from '../src/core/effects.js';
 import { createRun, playRun, startRound } from '../src/core/run.js';
 import {
   decodeProgress, encodeProgress, newlyDone, poolFor, TASKS, taskFor,
@@ -23,13 +24,17 @@ const win = (run, placed = 5) => playRun({ ...run, current: { ...run.current, pl
 test('Alles ist entweder von Anfang an offen oder durch genau eine Aufgabe erreichbar', () => {
   const start = poolFor([]);
   assert.deepEqual(start.abilities, ['crystal', 'lead', 'mirror', 'ember', 'impact', 'spark', 'wax', 'spring', 'resonance', 'bomb']);
-  assert.deepEqual(start.modules, ['cornerstone', 'polish', 'talent', 'tower', 'bulk', 'heavyLoad', 'metronome', 'echo', 'greenWave',
-    'broom', 'nearly', 'boiler', 'longBreath', 'savings', 'interest', 'homeShape', 'homeColor', 'recycler', 'blaster', 'freeRoll', 'guidepost',
-    'stoneSupplier', 'colorSupplier', 'moduleSupplier', 'abilitySupplier', 'removeSupplier', 'extension', 'attic']);
-  assert.deepEqual(start.shapes, ['splinter', 'corner', 'cross']);
+  const locked = Object.keys(MODULES).filter((id) => !start.modules.includes(id));
+  assert.deepEqual(locked.filter((id) => tierOf(id) !== 'veryRare'), ['rainbow', 'finalSprint', 'slimDeck', 'amplifier', 'jackpot', 'spotless', 'floodgate',
+    'piggy', 'series', 'sorted', 'mono', 'dyed', 'sandcastle', 'dune', 'aftershock', 'quicksand', 'chain', 'seal', 'ritual', 'coven', 'offering', 'regular', 'showcase', 'sandTrader', 'curseTrader']);
+  // Ohne ihren Stein wären sie tote Karten
+  for (const style of ['sand', 'curse']) assert.ok(!start.modules.some((id) => MODULES[id].style === style || MODULES[id].trades === style), style);
+  // dazu die Rarität jeder Spielweise
+  assert.deepEqual(locked.filter((id) => tierOf(id) === 'veryRare').map((id) => MODULES[id].style), PLAYSTYLES.slice(1));
+  assert.deepEqual(start.shapes, SPECIAL_SHAPES.filter((id) => id !== 'longBar'));
   const full = poolFor(ALL);
   assert.deepEqual([full.abilities, full.modules], [Object.keys(ABILITIES), Object.keys(MODULES)]);
-  assert.equal(full.shapes.length, 4);
+  assert.equal(full.shapes.length, SPECIAL_SHAPES.length);
   for (const kind of ['abilities', 'modules', 'shapes', 'modes']) {
     const ids = ALL.flatMap((task) => TASKS[task][kind] ?? []);
     assert.equal(new Set(ids).size, ids.length);
@@ -65,6 +70,14 @@ test('Aufgaben am Rundenende: Etappe 2, schlankes Deck, knapper Sieg, erster Run
   assert.deepEqual(newlyDone(['stage2'], win(started({ stage: 2, round: 2 }), 8)), ['firstWin']);
 });
 
+test('Die Rarität einer Spielweise gibt es für einen Boss mit zwei ihrer Module', () => {
+  const boss = (modules) => newlyDone(['stage2'], win(started({ round: 2, modules }), 8));
+  assert.deepEqual(boss(['bulk', 'heavyLoad']), ['bigBoss']);
+  assert.deepEqual(boss(['bulk', 'echo', 'bigTrader']), []);
+  assert.deepEqual(newlyDone(['stage2'], win(started({ round: 1, modules: ['bulk', 'heavyLoad'] }), 8)), []);
+  assert.equal(taskFor('modules', 'foreman'), 'bigBoss');
+});
+
 test('Die Nachtschicht gibt es erst nach einem gewonnenen Vollen Run', () => {
   const full = (stage) => startRound({ ...createRun({ seed: 1, mode: 'full' }), stage, round: 2 });
   assert.deepEqual(newlyDone(['stage2'], win(full(7), 8)), ['firstWin', 'fullWin']);
@@ -86,7 +99,7 @@ test('Neue Aufgaben belegt einmalig das Protokoll, nach dem Zurücksetzen nicht 
   assert.deepEqual(readDone({ done: ['firstWin'] }, appendLine([], 1, '3-3 toll: won 1/1, stones 9, combo 0, coins 3', 'won')), ['firstWin']);
 });
 
-test('Aufgaben im Shop: 12 Münzen, Splitter oder Haken', () => {
+test('Aufgaben im Shop: 12 Münzen, ein Stein mit höchstens 3 Blöcken', () => {
   const run = createRun({ seed: 1 });
   assert.deepEqual(newlyDone([], { ...run, coins: 12 }), ['coins12']);
   const deck = [...run.deck, { id: 'x', shape: 'corner', color: 'orange', ability: null }];
@@ -106,11 +119,11 @@ test('Aufgaben: 5 Farben, 4 gleiche Formen, 3 Karten in einem Shop', () => {
   assert.deepEqual(newlyDone([], { ...run, shop: { bought: 3 } }), ['shopping']);
 });
 
-test('Aufgaben zu Leergeräumt, Eindrehen, Bombe und Fluch', () => {
+test('Aufgaben zu Leergeräumt, Geduld, Bombe und Fluch', () => {
   const run = started();
   const step = (source) => cleared(1, { steps: [{ source }] });
   assert.deepEqual(newlyDone([], run, step('fullClear')), ['fullClear']);
-  assert.deepEqual(newlyDone([], run, step('spin')), ['spinClear']);
+  assert.deepEqual([3, 4].map((waited) => newlyDone([], run, cleared(1, { waited }))), [[], ['spinClear']]);
   const blast = (n) => [{ type: 'blasted', blocks: Array(n).fill({}) }];
   assert.deepEqual([2, 3].map((n) => newlyDone([], run, blast(n))), [[], ['bigBlast']]);
   const curses = (...stones) => cleared(1, { blocks: stones.map((stone) => ({ y: 0, block: { stone, color: 'red', ability: 'curse' } })) });
@@ -131,7 +144,7 @@ test('Eine echte Räumung im Run erfüllt die Aufgabe, auch wenn der Run verlore
 test('Sicherungscode: hin und zurück, Tippfehler fallen auf', () => {
   for (const done of [[], ['combo3'], ['stage2', 'firstWin', 'smallShape'], ALL]) {
     const code = encodeProgress(done);
-    assert.match(code, /^OMR-[0-9A-F]{4,5}-[0-9A-F]{2}$/);
+    assert.match(code, /^OMR-[0-9A-F]{4,7}-[0-9A-F]{2}$/);
     assert.deepEqual(decodeProgress(code), done);
     assert.deepEqual(decodeProgress(` ${code.toLowerCase()} `), done);
   }

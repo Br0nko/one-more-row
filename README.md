@@ -32,7 +32,7 @@ Dann die angezeigte Adresse öffnen, normalerweise <http://localhost:8080>. Ist 
 node --test
 ```
 
-**Balance messen:** `node tools/bot.mjs runs` lässt einen Bot ganze Runs in mehreren Spielstilen spielen, `start` dasselbe ohne Freischaltungen, `full` den Vollen Run, `loot` vergleicht die Beute nach Bossen; `node tools/bot.mjs values` misst einzelne Effekte. Die Zahlen taugen zum Vergleichen, nicht als Siegquote eines Menschen.
+**Balance messen:** `node tools/bot.mjs runs` lässt einen Bot ganze Runs in mehreren Spielstilen spielen, `start` dasselbe ohne Freischaltungen, `full` den Vollen Run, `loot` vergleicht die Beute nach Bossen; `node tools/bot.mjs values` misst einzelne Effekte, `shapes` nur die Spezialformen. Die Zahlen taugen zum Vergleichen, nicht als Siegquote eines Menschen.
 
 **Eigene Runs auswerten:** Das Spiel schreibt die letzten 30 Runs mit, nur im eigenen Browser. Im Testmenü (`?test`) lässt sich das Protokoll kopieren.
 

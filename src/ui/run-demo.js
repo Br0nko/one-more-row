@@ -5,11 +5,11 @@ import {
 import { PRICES } from '../core/shop.js';
 import { sceneFrames, setUp } from './demos.js';
 
-// Abläufe für die Seiten „Der Run“ und „Shop und Deck“ in „So geht's“. Rein und getestet.
+// Abläufe für die Seiten „Der Run“, „Shop und Deck“ und „Seltenheit“ in „So geht's“. Rein und getestet.
 // Alles läuft über die echten Funktionen des Runs, nur Angebote und Felder sind vorgegeben.
 //
 // Bild: { view, run, ms, text?, station?, … }
-// view: 'map' | 'board' (board: Bild aus sceneFrames) | 'coins' | 'loot' | 'shop'
+// view: 'rarity' (tier: hervorgehobene Stufe) | 'map' | 'board' (board: Bild aus sceneFrames) | 'coins' | 'loot' | 'shop'
 // pick: gewählte Karte, target: gewählter Stein im Deck, fresh: gerade veränderter Stein
 // text: Schlüssel der Erklärung, station: Platz in STATIONS
 
@@ -69,9 +69,20 @@ export function runFrames() {
   return frames;
 }
 
+/** Beispiele je Seltenheit: ein Modul, ein Stein und etwas Drittes (Test prüft die Stufen). */
+export const TIER_ITEMS = {
+  common: [{ kind: 'module', id: 'cornerstone' }, { kind: 'stone', shape: 'bar', color: 'pink', ability: null }, { kind: 'ability', ability: 'crystal' }],
+  uncommon: [{ kind: 'module', id: 'opening' }, { kind: 'stone', shape: 'bracket', color: 'pink', ability: null }, { kind: 'module', id: 'guidepost' }],
+  rare: [{ kind: 'module', id: 'amplifier' }, { kind: 'stone', shape: 'corner', color: 'orange', ability: null }, { kind: 'ability', ability: 'ember' }],
+  veryRare: [{ kind: 'module', id: 'mirrorHall' }, { kind: 'stone', shape: 'splinter', color: 'cyan', ability: null }, { kind: 'copy' }],
+};
+
+export const rarityFrames = () => [null, ...Object.keys(TIER_ITEMS)].map((tier) =>
+  ({ view: 'rarity', tier, text: `howto.rarity.${tier ?? 'start'}`, ms: READ }));
+
 export function shopFrames() {
   const frames = [];
-  let run = { ...openShop({ ...createRun({ seed: SEED }), phase: 'reward' }), coins: 20 };
+  let run = { ...openShop({ ...createRun({ seed: SEED }), phase: 'reward' }), coins: 27 };
   const show = (text, ms, extra = {}) => frames.push({ view: 'shop', deck: true, run, text, ms, ...extra });
   const restock = (offers) => { run = { ...run, shop: { ...run.shop, offers } }; };
   const buy = (pick, target = null) => {
@@ -82,7 +93,7 @@ export function shopFrames() {
     const before = run;
     run = buyOffer(run, pick, target);
     if (run === before) throw new Error(`Kauf klemmt: ${kind}`);
-    show(text, READ / 1.4, { pick, fresh: kind === 'stone' ? run.deck.length - 1 : kind === 'remove' ? null : target });
+    show(text, READ / 1.4, { pick, fresh: kind === 'stone' || kind === 'copy' ? run.deck.length - 1 : kind === 'remove' ? null : target });
   };
   restock([
     stone('splinter', 'cyan', null, PRICES.shapes.splinter), module('cornerstone'), offer('color', PRICES.color, { color: 'green' }),
@@ -95,11 +106,12 @@ export function shopFrames() {
   show('howto.shop.reroll', SHORT, { rolling: true });
   run = reroll(run);
   restock([
-    offer('ability', crystal + PRICES.giveAbility, { ability: 'crystal' }), stone('hookLeft', 'blue', null, PRICES.plain),
+    offer('ability', crystal + PRICES.giveAbility, { ability: 'crystal' }), offer('copy', PRICES.copy),
     offer('remove', PRICES.remove), module('jackpot'),
   ]);
   show('howto.shop.reroll', READ / 1.4);
   buy(0, 0);
+  buy(1, 0);
   buy(2, 6);
   show('howto.shop.leave', READ);
   return frames;

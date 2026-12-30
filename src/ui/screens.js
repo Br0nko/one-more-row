@@ -1,4 +1,6 @@
-import { LOOT, lootBlocked, REWARDS, roundInfo, stagesOf } from '../core/run.js';
+import { LOOT, lootBlocked, lootLeft, REWARDS, roundInfo, stagesOf } from '../core/run.js';
+import { tierOf } from '../core/effects.js';
+import { pieceTier } from '../core/shop.js';
 import { bossName, bossText, t } from './i18n.js';
 import { drawPiece } from './renderer.js';
 import { moduleTags, pieceTags, rich } from './rich.js';
@@ -51,7 +53,9 @@ function lootCard({ module, stone }, choice) {
 
 function drawLoot(run, pick) {
   $('loot').hidden = !run.loot;
+  $('reward').classList.toggle('again', Boolean(run.loot?.taken));
   $('reward-next').hidden = Boolean(run.loot);
+  $('loot').querySelector('h3').textContent = run.loot?.taken ? t('lootMore', { n: lootLeft(run) }) : t('loot');
   $('loot-cards').replaceChildren(...(run.loot ? LOOT : []).map((choice) => {
     const [picture, title, text] = lootCard(run.loot, choice);
     const reason = lootBlocked(run, choice);
@@ -60,6 +64,8 @@ function drawLoot(run, pick) {
     card.className = 'btn loot-card';
     card.dataset.loot = choice;
     card.style.setProperty('--i', LOOT.indexOf(choice));
+    if (choice === 'module' && run.loot.module) card.dataset.rank = tierOf(run.loot.module);
+    if (choice === 'stone') card.dataset.rank = pieceTier(run.loot.stone);
     card.disabled = reason !== null;
     const name = document.createElement('b');
     name.append(...title);
@@ -87,7 +93,7 @@ export function drawReward(run, pick) {
   const rows = [
     [t('coinsWin'), `+${reward.win} ●`],
     [t('coinsStones'), `+${reward.stones} ●`],
-    reward.pennies > 0 && [t('ability.penny'), `+${reward.pennies} ●`],
+    reward.pennies > 0 && [t('coinsCleared'), `+${reward.pennies} ●`],
     reward.interest > 0 && [t('module.interest'), `+${reward.interest} ●`],
     reward.curses > 0 && [t('curseCost'), `−${reward.curses} ●`],
     [t('coinsTotal'), `${run.coins} ●`],

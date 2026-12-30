@@ -186,7 +186,7 @@ function pickLoot(choice) {
   else sound.unlock();
   logRun(run, next);
   setRun(next);
-  show('shop');
+  show(currentScreen()); // mit dem Beutesack bleibt noch eine Wahl
 }
 
 function newRun() {

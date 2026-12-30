@@ -19,6 +19,7 @@ const shop = {
       { kind: 'remove', price: 3, sold: false },
       { kind: 'color', color: 'red', price: 2, sold: false },
       { kind: 'ability', ability: 'curse', price: 7, sold: false },
+      { kind: 'copy', price: 6, sold: false },
     ],
   },
 };
@@ -34,6 +35,7 @@ test('Protokoll: jeder Kauf wird erkannt, Auswahl und Umsortieren nicht', () => 
   assert.equal(line((r) => buyOffer(r, 0)), 'module tower -7');
   assert.equal(line((r) => buyOffer(r, 1)), 'stone fork/ember/green -5');
   assert.equal(line((r) => buyOffer(r, 2, 0)), 'remove bar/pink -3');
+  assert.equal(line((r) => buyOffer(r, 5, 0)), 'copy bar/pink -6');
   assert.equal(line(reroll), 'reroll -1');
   const owned = { ...shop, modules: ['seal', 'tower'] };
   assert.equal(line((r) => sellModule(r, 0), owned), 'sell seal +3');

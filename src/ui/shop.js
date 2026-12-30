@@ -1,11 +1,11 @@
-import { isHelper, slotsOf, slotted } from '../core/effects.js';
+import { isHelper, slotsOf, slotted, tierOf } from '../core/effects.js';
 import {
   buyOffer, canSell, moveModule, reroll, rerollPrice, sellModule,
 } from '../core/run.js';
-import { blockedReason, needsPiece, priceOf, PRICES } from '../core/shop.js';
+import { blockedReason, needsPiece, offerTier, priceOf, PRICES } from '../core/shop.js';
 import { deckStats } from './deck-stats.js';
 import { t } from './i18n.js';
-import { abilityTag, colorTag, moduleTags, pieceTags, rich, shapeTag, slotText, styleTag, styleTags } from './rich.js';
+import { abilityTag, colorTag, moduleTags, pieceTags, rankTag, rich, shapeTag, styleTag, styleTags } from './rich.js';
 import { drawPiece } from './renderer.js';
 import { sound } from './sound.js';
 import { createIcon } from './sprites.js';
@@ -54,13 +54,13 @@ function pieceCanvas(piece, size) {
 const pieceName = ({ shape, color, ability }) =>
   [t(`shape.${shape}`), t(`color.${color}`), ability && t(`ability.${ability}`)].filter(Boolean).join(' · ');
 
-const price = (coins) => `${coins}\u00a0●`; // das Zeichen rutscht nie allein in die nächste Zeile
+const price = (coins) => (coins === 0 ? t('free') : `${coins}\u00a0●`); // das Zeichen rutscht nie allein in die nächste Zeile
 
 /** Was auf einer Karte steht: Bild, Titel und Beschreibung. */
 function face(item) {
   const { kind } = item;
   if (kind === 'module') {
-    return { picture: createIcon('module', item.id, 32), title: [t(`module.${item.id}`), ...styleTags(item.id)], text: t(`module.${item.id}.text`), name: t(`module.${item.id}`) };
+    return { picture: createIcon('module', item.id, 32), title: [t(`module.${item.id}`), ...moduleTags(item.id)], text: t(`module.${item.id}.text`), name: t(`module.${item.id}`) };
   }
   if (kind === 'stone') {
     return {
@@ -75,7 +75,8 @@ function face(item) {
     const name = t(`color.${item.color}`);
     return { picture: pieceCanvas({ shape: 'splinter', color: item.color, ability: null }, 32), title: [colorTag(item.color)], text: t('colorText'), name };
   }
-  return { picture: createIcon('shop', 'remove', 32), title: [t('removeTitle')], text: t('removeText'), name: t('removeTitle') };
+  const title = t(`${kind}Title`); // remove, copy
+  return { picture: createIcon('shop', kind, 32), title: [title], text: t(`${kind}Text`), name: title };
 }
 
 /** run: Zustand, change(run): neuen Zustand übernehmen und neu zeichnen lassen */
@@ -114,8 +115,10 @@ export function drawShop(run, change) {
   $('shop-offers').replaceChildren(...shop.offers.map((item, i) => {
     const { picture, title, text, name } = face(item);
     const reason = blockedReason(run, item);
+    const rank = offerTier(item);
+    const label = item.kind === 'module' ? t(isHelper(item.id) ? 'shop.helper' : 'shop.module') : item.kind === 'stone' ? t('stone') : null;
     const kind = el('span', 'kind', createIcon('shop', item.kind, 16),
-      item.kind === 'module' ? `${t(isHelper(item.id) ? 'shop.helper' : 'shop.module')} · ${slotText(item.id)}` : t(`shop.${item.kind}`));
+      label ? el('span', '', `${label} · `, rankTag(rank)) : el('span', rank ? 'rank' : '', t(`shop.${item.kind}`)));
     // Karten für einen Stein im Deck öffnen erst die Auswahl, bezahlt wird dort
     const buy = () => (needsPiece(item) ? openStock(i) : act(buyOffer(run, i)));
     const card = el(
@@ -124,6 +127,7 @@ export function drawShop(run, change) {
         disabled: reason !== null, className: 'price', name: `${t(`shop.${item.kind}`)}: ${name}, ${priceOf(run, item)} ${t('coins')}`,
       }),
     );
+    if (rank) card.dataset.rank = rank;
     card.style.setProperty('--i', i);
     if (reason && reason !== 'sold') card.append(el('small', '', t(`reason.${reason}`)));
     return card;
@@ -240,6 +244,7 @@ function drawModules(run, act, ids) {
       focusStock(`module-${id}`);
     }, { name: t(`module.${id}`), className: 'tile' });
     node.append(el('span', '', t(`module.${id}`)));
+    node.dataset.rank = tierOf(id);
     node.setAttribute('aria-pressed', id === module);
     return node;
   }) : [el('p', 'empty', t('modulesEmpty'))]));
@@ -273,5 +278,5 @@ function moduleDetail(run, act, id, ids) {
   actions.append(button('sell', sellable ? `${t('sell')}  +${price(PRICES.sell)}` : t('slotsInUse'), () => act(sellModule(run, i), sound.coin), {
     disabled: !sellable, name: `${name}: ${t('sell')}, ${PRICES.sell} ${t('coins')}`,
   }));
-  return el('div', 'owned', el('b', '', name, ...moduleTags(id)), el('p', '', ...rich(t(`module.${id}.text`))), actions);
+  return el('div', 'owned', el('b', '', name, ...moduleTags(id)), el('p', '', ...rich(t(`module.${id}.text`)), ' · ', rankTag(tierOf(id))), actions);
 }

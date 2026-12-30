@@ -1,7 +1,7 @@
 import { createBoard } from '../core/board.js';
-import { createRound, curseDebt, dispatch, isResting } from '../core/game.js';
+import { createRound, curseDebt, dispatch, isResting, stonesLeft } from '../core/game.js';
 import { createPiece } from '../core/pieces.js';
-import { interestOf } from '../core/run.js';
+import { interestOf, stoneCoins } from '../core/run.js';
 
 // Beispiele für „So geht's“. Rein und getestet. Jede Szene wird mit den echten Regeln gespielt,
 // deshalb stimmen Punkte und Bewegungen immer mit dem Spiel überein.
@@ -9,7 +9,8 @@ import { interestOf } from '../core/run.js';
 // rows: Feld von oben nach unten, '#' ist ein neutraler Block, unten bündig; Buchstaben stehen in blocks,
 //       jeder ist ein eigener Stein { shape, color, ability }
 // visible: sichtbare Reihen, sonst 6; end: ms für das letzte Bild
-// deck: weitere Steine im Deck, mark: was davon zählt ({ shape } oder { color }); info: Hinweis zu Beginn
+// deck: weitere Steine im Deck, mark: was davon zählt ({ shape } oder { color }, auch als Liste); info: Hinweis zu Beginn
+// leftover: zeigt am Ende die Münzen für übrige Steine
 // lights: Schritt, bei dem das Modul leuchtet, obwohl er nicht seinen Namen trägt
 // boss: Boss der Runde, bei der Mauer sind die Reihen 7 breit; placed: schon abgelegte Steine
 // pieces: Steine in dieser Folge, script: Befehle; 'sink' senkt, bis der Stein aufliegt, 'stuck' versucht vergeblich zu drehen
@@ -54,10 +55,6 @@ const ABILITY_SCENES = {
     visible: LOW, rows: [REST, '##aabb..', '##aabb..'], blocks: { a: { shape: 'square', color: 'orange' }, b: { shape: 'square', color: 'green' } },
     pieces: [{ shape: 'square', ability: 'twin' }], script: ['right', 'right', 'right', 'drop'],
   }],
-  contrast: [{
-    visible: LOW, rows: [REST, 'aabbcc..', 'aabbcc..'], blocks: { a: { color: 'green' }, b: { color: 'yellow' }, c: { color: 'violet' } },
-    pieces: [{ shape: 'square', ability: 'contrast' }], script: ['right', 'right', 'right', 'drop'],
-  }],
   impact: [{ visible: LOW, rows: ['.......#', ...tall], pieces: [{ shape: 'bar', ability: 'impact' }], script: ['rotateCw', 'drop'] }],
   spark: [{ visible: LOW, ...waves, pieces: [{ shape: 'bar' }, { shape: 'bar', ability: 'spark' }] }],
   wax: [{ ...sweep, pieces: [{ shape: 'square', ability: 'wax' }] }],
@@ -78,6 +75,19 @@ const cursed = {
   visible: LOW, rows: ['c.......', 'cc......', 'c.......', '####....'], blocks: { c: { shape: 'fork', color: 'green', ability: 'curse' } },
   pieces: [{ shape: 'bar' }], script: place, config: { target: 40 },
 };
+
+/** Erst ohne, dann mit dem Modul. */
+const compare = (id, scene, partner = null) => [
+  { ...scene, ...(partner ? { modules: [partner] } : { info: 'without' }) },
+  { ...scene, modules: partner ? [partner, id] : [id] },
+];
+const twoRows = { rows: [REST, '######..', '######..'], pieces: [{ shape: 'square' }], script: sweep.script };
+const threeRows = { rows: tall.slice(1), script: ['rotateCw', 'drop'] };
+const curses = {
+  rows: [REST, '####cc..', '####cc..'], blocks: { c: { shape: 'square', color: 'green', ability: 'curse' } },
+  pieces: [{ shape: 'square' }], script: sweep.script,
+};
+const bars = { mark: { shape: 'bar' }, deck: stones('bar bar bar bar square square fork fork hookLeft hookRight stepUp stepDown stepDown') };
 
 /** Ein Beispiel je wertendem Modul, für die Sammlung. Die Helfer stehen in helper-demo.js. */
 const MODULE_SCENES = {
@@ -103,6 +113,35 @@ const MODULE_SCENES = {
     rows: [REST, '####cc..', '####cc..'], blocks: { c: { shape: 'square', color: 'green', ability: 'curse' } },
     pieces: [{ shape: 'square', ability }], script: ['right', 'right', 'right', 'drop'],
   })])),
+  opening: modRow('opening'),
+  mirrorHall: modRow('mirrorHall', { modules: ['cornerstone', 'mirrorHall'] }),
+  doubleLayer: modRow('doubleLayer', twoRows),
+  ...Object.fromEntries(['foreman', 'mint'].map((id) => [id, modRow(id, threeRows)])),
+  runUp: modRow('runUp', { rows: [REST, ...Array(3).fill('####....')], pieces: Array(3).fill({ shape: 'bar' }), script: [...place, ...place, ...place] }),
+  breather: modRow('breather', {
+    ...waves, pieces: [{ shape: 'bar' }, { shape: 'square' }, { shape: 'bar' }], script: [...place, 'left', 'drop', ...place], lights: 'combo',
+  }),
+  openLane: modRow('openLane'),
+  goodEye: modRow('goodEye', { lights: 'fullClear' }),
+  reservoir: modRow('reservoir', patience),
+  // zwei Steine warten, danach räumen zwei direkt nacheinander
+  backlog: modRow('backlog', {
+    modules: ['boiler', 'backlog'], rows: ['####....', '####....'], pieces: [{ shape: 'square' }, { shape: 'square' }, { shape: 'bar' }, { shape: 'bar' }],
+    script: ['left', 'left', 'left', 'drop', 'left', 'drop', ...place, ...place],
+  }),
+  dividend: compare('dividend', { ...row(null)[0], leftover: true, config: { stones: 13, target: 40 } }),
+  lineup: modRow('lineup', { ...bars, rows: [REST, 'aaaa....'], blocks: { a: { shape: 'bar', color: 'green' } } }),
+  mould: compare('mould', { ...row(null)[0], ...bars }, 'sorted'),
+  colorField: modRow('colorField', { rows: [REST, 'aaaa....'], blocks: { a: { color: 'green' } } }),
+  twoTone: compare('twoTone', {
+    ...row(null)[0], rows: [REST, 'aaaa....'], blocks: { a: { color: 'green' } }, mark: { color: ['pink', 'green'] },
+    deck: stones('square/pink fork/pink stepUp/pink square/green fork/green hookLeft/green hookLeft/cyan hookRight/cyan hookRight/violet stepUp/violet stepDown/orange'),
+  }, 'homeColor'),
+  quicksand: modRow('quicksand', { rows: ['##.##.##', '##.##.##'], pieces: [{ shape: 'bar', ability: 'sand' }], script: ['drop'] }),
+  desertWind: modRow('desertWind', { rows: ['##.##.##', '##.##.##'], pieces: [{ shape: 'bar', ability: 'sand' }, { shape: 'bar' }], script: ['drop', 'drop'] }),
+  crater: modRow('crater', { rows: ['#.####..', '##....##'], pieces: [{ shape: 'bar', ability: 'bomb' }], script: ['drop'] }),
+  doubleCharge: compare('doubleCharge', { visible: LOW, rows: ['#.####..', '#.####..', '##....##'], pieces: [{ shape: 'bar', ability: 'bomb' }], script: ['drop'] }),
+  ...Object.fromEntries(['offering', 'revenant'].map((id) => [id, modRow(id, curses)])),
   tower: modRow('tower', { visible: 10, rows: [...Array(5).fill('#.......'), ...Array(4).fill('##......'), '####....'] }),
   slimDeck: modRow('slimDeck', { deck: stones('bar square fork fork hookLeft hookRight hookRight stepUp stepDown square') }),
   seal: [{ ...cursed, info: 'without' }, { ...cursed, modules: ['seal'] }],
@@ -268,8 +307,12 @@ export function sceneFrames(scene) {
           tally: { points: step.points, multi: step.multi, step: n ? step : null },
         }));
         shown = { ...shown, board: event.board, score: shown.score + event.result };
-        frames.push({ state: shown, ms: TIMES.result, tally: { points: event.points, multi: event.multi, result: event.result, coins: event.coins, stones: event.stones } });
+        frames.push({ state: shown, ms: TIMES.result, tally: { points: event.points, multi: event.multi, result: event.result, coins: event.coins, stones: event.stones, gainers: event.gainers } });
       }
+    }
+    if (scene.leftover && state.status === 'won') {
+      frames.push({ state, ms: TIMES.bossEnd, leftover: stoneCoins(state.modules, stonesLeft(state)) });
+      return;
     }
     // Liegende Flüche kosten erst mit dem Ende der Runde
     if (state.status === 'won' && curseDebt(state).stones) {

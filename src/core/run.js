@@ -1,7 +1,7 @@
 import { bossLevel, BOSSES, LATE_BOSS } from './bosses.js';
 import { createStarterDeck } from './deck.js';
 import { createRound, curseDebt, dispatch, stonesLeft } from './game.js';
-import { hasRoom, isHelper, MODULES, slotsOf, slotted } from './effects.js';
+import { acting, hasRoom, isHelper, MODULES, slotsOf, slotted } from './effects.js';
 import { createPiece } from './pieces.js';
 import { deriveSeed, shuffle } from './rng.js';
 import { blockedReason, createLoot, createOffers, needsPiece, priceOf, PRICES } from './shop.js';
@@ -10,7 +10,7 @@ import { blockedReason, createLoot, createOffers, needsPiece, priceOf, PRICES } 
 // Alle Zufallswerte leiten sich aus seed, Etappe und Runde ab. Neu würfeln im Shop
 // ändert deshalb nicht die Steinfolge der nächsten Runde.
 
-export const RUN_VERSION = 9;
+export const RUN_VERSION = 11;
 
 /** Punkteziele je Etappe; die letzte Runde jeder Etappe ist ein Boss. */
 export const STAGES = [[500, 700, 800], [1000, 1200, 1500], [1800, 2200, 2700]];
@@ -62,7 +62,7 @@ export function createRun({ seed, mode = 'short', night = false, pool = null }) 
     bosses: pickBosses(mode, seed),
     current: null, // Zustand der laufenden Runde
     reward: null, // { win, stones, pennies, curses, interest }
-    loot: null, // { module, stone }, nach einem Boss, bis eine Karte gewählt ist
+    loot: null, // { module, stone, taken? }, nach einem Boss, bis die Wahl fertig ist
     shop: null,
     bestCombo: 0,
     roundsWon: 0,
@@ -93,10 +93,14 @@ export function startRound(run) {
 }
 
 /** Zinsen am Rundenende auf die Münzen, mit denen man in die Runde ging. */
-export const interestOf = ({ modules, coins }) => modules.reduce((sum, id) => {
-  const { interest } = MODULES[id];
+export const interestOf = ({ modules, coins }) => acting(modules).reduce((sum, { as }) => {
+  const { interest } = MODULES[as];
   return sum + (interest ? Math.min(interest.max, Math.floor(coins / interest.per)) : 0);
 }, 0);
+
+/** Münzen für übrige Steine. */
+export const stoneCoins = (modules, left) =>
+  Math.floor(left / Math.min(REWARDS.stonesPerCoin, ...modules.map((id) => MODULES[id].stonesPerCoin ?? Infinity)));
 
 /** Befehl an die laufende Runde. Gibt wie dispatch() auch die Ereignisse zurück. */
 export function playRun(run, command) {
@@ -109,7 +113,7 @@ export function playRun(run, command) {
   const { boss } = roundInfo(run);
   const reward = {
     win: boss ? REWARDS.boss : REWARDS.round,
-    stones: Math.floor(stonesLeft(current) / REWARDS.stonesPerCoin),
+    stones: stoneCoins(run.modules, stonesLeft(current)),
     pennies: current.bonusCoins,
     curses: curseDebt(current).coins,
     interest: interestOf(run),
@@ -129,16 +133,20 @@ export function playRun(run, command) {
 }
 
 /** Beute für den Boss der aktuellen Etappe. */
-export const lootFor = (run) => createLoot(deriveSeed(run.seed, 'loot', run.stage), run.modules, run.pool);
+export const lootFor = (run) => createLoot(deriveSeed(run.seed, 'loot', run.stage), run.modules, run.pool, run.deck);
 
-/** Warum eine Karte der Beute nicht geht: 'none' | 'slots', sonst null. */
+/** Warum eine Karte der Beute nicht geht: 'taken' | 'none' | 'slots', sonst null. */
 export function lootBlocked(run, choice) {
+  if (run.loot.taken?.includes(choice)) return 'taken';
   if (choice !== 'module') return null;
   if (!run.loot.module) return 'none';
   return hasRoom(run.modules, run.loot.module) ? null : 'slots';
 }
 
-/** Nimmt eine Karte der Beute ('coins' | 'module' | 'stone') und öffnet den Shop. */
+/** Wie viele Karten der Beute man noch nehmen darf. */
+export const lootLeft = ({ loot, modules }) => 1 + modules.reduce((sum, id) => sum + (MODULES[id].extraLoot ?? 0), 0) - (loot.taken?.length ?? 0);
+
+/** Nimmt eine Karte der Beute ('coins' | 'module' | 'stone') und öffnet nach der letzten den Shop. */
 export function takeLoot(run, choice) {
   if (run.phase !== 'reward' || !run.loot || !LOOT.includes(choice) || lootBlocked(run, choice)) return run;
   const { module, stone } = run.loot;
@@ -149,6 +157,8 @@ export function takeLoot(run, choice) {
     next.deck = [...run.deck, createPiece(`s${run.nextId}`, stone.shape, stone)];
     next.nextId += 1;
   }
+  // Ein Beutesack aus dieser Beute gilt erst ab der nächsten
+  if (lootLeft(run) > 1) return { ...next, loot: { ...run.loot, taken: [...(run.loot.taken ?? []), choice] } };
   return openShop(next);
 }
 
@@ -185,7 +195,7 @@ export function reroll(run) {
   return { ...run, coins: run.coins - rerollPrice(run), shop: { ...run.shop, rerolls, offers: offersFor(run, rerolls) } };
 }
 
-/** Kauft die Karte `index`; target ist der Platz im Deck, wenn sie einen Stein verändert. */
+/** Kauft die Karte `index`; target ist der Platz im Deck, wenn sie einen Stein verändert oder kopiert. */
 export function buyOffer(run, index, target = null) {
   const item = run.shop?.offers[index];
   if (!item) return run;
@@ -200,6 +210,9 @@ export function buyOffer(run, index, target = null) {
   if (kind === 'module') next.modules = [...run.modules, item.id];
   else if (kind === 'stone') {
     next.deck = [...run.deck, createPiece(`s${run.nextId}`, item.shape, item)];
+    next.nextId += 1;
+  } else if (kind === 'copy') {
+    next.deck = [...run.deck, { ...piece, id: `s${run.nextId}` }];
     next.nextId += 1;
   } else if (kind === 'remove') next.deck = run.deck.filter((_, i) => i !== target);
   else next.deck = run.deck.map((p, i) => (i === target ? { ...p, [kind]: item[kind] } : p));

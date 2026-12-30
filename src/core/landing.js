@@ -30,8 +30,8 @@ function crumble(board, cells) {
   return moves;
 }
 
-/** Sprengt die Blöcke, auf denen der Stein direkt aufliegt; danach sinkt er als Ganzes nach. */
-function dig(board, cells) {
+/** Sprengt die Blöcke, auf denen der Stein direkt aufliegt; danach sinkt er als Ganzes nach. times: so oft */
+function dig(board, cells, times) {
   const own = new Set(cells.map(String));
   const blasted = cells
     .map(([x, y]) => ({ x, y: y + 1, block: board[y + 1]?.[x] }))
@@ -39,14 +39,19 @@ function dig(board, cells) {
   const open = removeBlocks(board, blasted);
   let depth = 0;
   while (fits(open, cells.map(([x, y]) => [x, y + depth + 1]))) depth += 1;
-  return { blasted, moves: cells.map(([x, y]) => ({ from: [x, y], to: [x, y + depth] })) };
+  const sunk = cells.map(([x, y]) => [x, y + depth]);
+  const more = times > 1 && blasted.length > 0 ? dig(open, sunk, times - 1) : null;
+  return {
+    blasted: [...blasted, ...(more?.blasted ?? [])],
+    moves: cells.map((from, i) => ({ from, to: more?.moves[i].to ?? sunk[i] })),
+  };
 }
 
 /**
  * Was beim Landen vor dem Räumen passiert: erst Spiegel, dann Sand oder Bombe.
- * `board` ist das Feld ohne den Stein. Auch der Schattenstein nutzt diese Funktion.
+ * `board` ist das Feld ohne den Stein, digs sagt, wie oft Bomben sprengen. Auch der Schattenstein nutzt diese Funktion.
  */
-export function resolveLanding(board, cells, block) {
+export function resolveLanding(board, cells, block, digs = 1) {
   let copied = null;
   if (ABILITIES[block.ability]?.copiesBelow) {
     const source = stoneBelow(board, cells);
@@ -58,7 +63,7 @@ export function resolveLanding(board, cells, block) {
   let all = cells.map((cell) => ({ from: cell, to: cell }));
   let blasted = [];
   if (ABILITIES[block.ability]?.crumbles) all = crumble(board, cells);
-  if (ABILITIES[block.ability]?.digs) ({ blasted, moves: all } = dig(board, cells));
+  if (ABILITIES[block.ability]?.digs) ({ blasted, moves: all } = dig(board, cells, digs));
   return {
     cells: all.map(({ to }) => to),
     block,

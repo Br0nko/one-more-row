@@ -23,12 +23,12 @@ const CRASH = 170;
  * ignite: ein Block zündet; points/multi sind der Zwischenstand
  * step:   ein weiterer Rechenschritt (Fähigkeit, Combo, Modul)
  * crash:  Punkte und Multi laufen aufeinander zu
- * impact: Aufprall mit Ergebnis; coins/stones: was die Räumung sonst noch einbringt
+ * impact: Aufprall mit Ergebnis; coins/stones: was die Räumung sonst noch einbringt, gainers: Module, die das geben
  * settle: Reihen sind weg, der nächste Stein ist da
  */
 export function clearTimeline(event, speed = 1) {
-  const { blocks, rows, steps, result, tollRows = [], coins = 0, stones = 0 } = event;
-  const impact = { type: 'impact', result, tier: tierOf(result), coins, stones };
+  const { blocks, rows, steps, result, tollRows = [], coins = 0, stones = 0, gainers = [] } = event;
+  const impact = { type: 'impact', result, tier: tierOf(result), coins, stones, gainers };
   if (speed === 0) return [{ at: 0, ...impact }, { at: 0, type: 'settle' }];
 
   const timeline = [];
@@ -89,7 +89,7 @@ export function dropTimeline(events, speed = 1) {
     } else if (event.type === 'fell') {
       const rows = Math.max(...event.moves.map(({ from, to }) => to[1] - from[1]));
       const duration = Math.min(FALL_MAX, 80 + rows * FALL_ROW);
-      add({ type: 'fall', moves: event.moves, board: event.board, whole: event.whole, duration: duration * speed }, duration);
+      add({ type: 'fall', moves: event.moves, board: event.board, whole: event.whole, drift: event.drift, duration: duration * speed }, duration);
       add({ type: 'fallen', whole: event.whole });
     } else if (event.type === 'cleared') {
       const start = at;

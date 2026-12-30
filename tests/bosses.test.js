@@ -11,8 +11,15 @@ import { boardFrom, play, roundWith, times } from './helpers.js';
 
 const left = times(9, 'left');
 
-test('Spezialformen: 1, 3, 5 und 5 Blöcke', () => {
-  assert.deepEqual(SPECIAL_SHAPES.map((s) => SHAPES[s].cells.length), [1, 3, 5, 5]);
+test('Spezialformen: 1 bis 6 Blöcke, keine zweimal', () => {
+  assert.deepEqual(SPECIAL_SHAPES.map((s) => SHAPES[s].cells.length).sort(), [1, 2, 3, 3, 5, 5, 5, 5, 6]);
+  const key = (shape, rot) => {
+    const cells = shapeCells(shape, rot);
+    const min = [0, 1].map((i) => Math.min(...cells.map((c) => c[i])));
+    return cells.map(([x, y]) => `${x - min[0]},${y - min[1]}`).sort().join(' ');
+  };
+  const all = Object.keys(SHAPES).map((shape) => [0, 1, 2, 3].map((rot) => key(shape, rot)).sort()[0]);
+  assert.equal(new Set(all).size, all.length);
 });
 
 test('Spezialformen starten im Feld, lassen sich sofort drehen und an beide Wände schieben', () => {

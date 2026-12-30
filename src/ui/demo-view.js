@@ -3,13 +3,13 @@ import { fuseInfo, holdsLeft, landingPreview, stonesLeft } from '../core/game.js
 import { activeCells } from '../core/rotation.js';
 import { STEP } from './backdrop.js';
 import { SCENES, sceneFrames } from './demos.js';
-import { helperFrames } from './helper-demo.js';
+import { CARD_IDS, cardFrames, helperFrames } from './helper-demo.js';
 import { t } from './i18n.js';
 import { keyLabel, KEY_NAMES } from './keymenu.js';
 import { PALETTE } from './palette.js';
 import { drawBoss, drawCeiling, drawPiece, drawPress, drawWalls, prepare, pressOf } from './renderer.js';
 import { abilityTag, mark, stepLabel } from './rich.js';
-import { drawHelper } from './run-view.js';
+import { drawCardShop, drawHelper } from './run-view.js';
 import { settings } from './settings.js';
 import { createIcon, drawBlock, drawGhost } from './sprites.js';
 
@@ -88,8 +88,9 @@ const INFO = {
   without: (state, id) => t('helper.without', { name: moduleName(id) }),
 };
 
-function readoutLabel({ tally, command, state, stuck, debt, interest }, ability, id, info) {
+function readoutLabel({ tally, command, state, stuck, debt, interest, leftover }, ability, id, info) {
   if (debt !== undefined) return [`${t('curseCost')} `, mark('coins', `${debt ? `−${debt}` : 0} ●`)];
+  if (leftover) return [`${t('coinsStones')} `, mark('coins', t('gainCoins', { n: leftover }))];
   if (interest) return [`${t('module.interest')} `, mark('coins', t('gainCoins', { n: interest }))];
   if (info && !command && !tally) return [INFO[info](state, id)];
   if (tally?.step) return stepLabel(tally.step);
@@ -143,7 +144,7 @@ function drawDeck({ deck, mark: counted }, state) {
   const cells = state.deck.map((piece) => {
     const canvas = document.createElement('canvas');
     drawPiece(canvas, piece, 8);
-    canvas.classList.toggle('dim', Boolean(key) && piece[key] !== value);
+    canvas.classList.toggle('dim', Boolean(key) && ![value].flat().includes(piece[key]));
     return canvas;
   });
   while (cells.length < STARTER_DECK_SIZE) cells.push(document.createElement('i'));
@@ -165,18 +166,31 @@ function playHelper(id) {
   run(0);
 }
 
+/** Karten, die einen Stein verändern: Auswahl im Deck und was daraus wird. */
+function playCard(id) {
+  const frames = cardFrames(id);
+  $('demo-sum').hidden = true;
+  const run = (i) => {
+    $('demo-shop').replaceChildren(drawCardShop(frames[i]));
+    $('demo-label').replaceChildren(t(frames[i].note));
+    timer = setTimeout(run, frames[i].ms, (i + 1) % frames.length);
+  };
+  run(0);
+}
+
 /** Spielt das Beispiel id in Schleife auf der Bühne; place(bühne) setzt sie an ihren Platz. */
 export function playDemo(id, place) {
   stopDemo();
   place($('demo'));
   $('demo').hidden = false;
   const helper = id in MODULES && isHelper(id);
-  $('demo-shop').hidden = !helper;
-  $('demo-board').hidden = helper;
+  const card = CARD_IDS.includes(id);
+  $('demo-shop').hidden = !helper && !card;
+  $('demo-board').hidden = helper || card;
   $('demo-side').hidden = !SIDE.includes(id);
-  if (helper) {
+  if (helper || card) {
     $('demo-modules').hidden = $('demo-deck').hidden = true;
-    playHelper(id);
+    (helper ? playHelper : playCard)(id);
     return;
   }
   $('demo-modules').hidden = !SCENES[id].some((scene) => scene.modules);
@@ -209,7 +223,7 @@ export function playDemo(id, place) {
     }
     [...$('demo-modules').children].forEach((icon, n) => {
       const step = frame.tally?.step;
-      icon.classList.toggle('on', step?.id === icons[n] || Boolean(step && step.source === scene.lights) || frame.debt !== undefined || Boolean(frame.interest));
+      icon.classList.toggle('on', step?.id === icons[n] || Boolean(frame.tally?.gainers?.includes(icons[n])) || (Boolean(frame.leftover) && icons.length > 0) || Boolean(step && step.source === scene.lights) || frame.debt !== undefined || Boolean(frame.interest));
       icon.classList.toggle('off', fuseInfo(frame.state)?.off === n);
     });
     timer = setTimeout(run, frame.ms, (i + 1) % steps.length);

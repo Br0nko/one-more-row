@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BOSSES } from '../src/core/bosses.js';
 import { ABILITIES, MODULES, isHelper, slotsOf } from '../src/core/effects.js';
-import { BASE_SHAPES, PIECE_COLORS, SPECIAL_SHAPES } from '../src/core/pieces.js';
+import { BASE_SHAPES, PIECE_COLORS, RARITY, rarityOf, SHAPES, SPECIAL_SHAPES } from '../src/core/pieces.js';
 import {
   buyOffer, createRun, leaveShop, moveModule, openShop, playRun, reroll, rerollPrice, REWARDS,
   roundInfo, sellModule, STAGES, stagesOf, startRound, takeLoot,
@@ -75,7 +75,7 @@ test('Münzen: 4 je Runde, 6 je Boss, 1 je 3 übrige Steine, Flüche kosten 3', 
 
 test('Shop: immer vier Karten aus allen Arten, starke seltener', () => {
   const kinds = {};
-  const shapes = new Set();
+  const shapes = {};
   const colors = new Set();
   const stones = { plain: 0, special: 0, ability: 0 };
   for (const seed of Array.from({ length: 1500 }, (_, i) => i)) {
@@ -89,22 +89,30 @@ test('Shop: immer vier Karten aus allen Arten, starke seltener', () => {
       if (kind === 'module') assert.ok(!['tower', 'seal'].includes(item.id) && price === PRICES.modules[item.id]);
       if (kind === 'ability') assert.equal(price, PRICES.abilities[ability] + PRICES.giveAbility);
       if (kind === 'color') colors.add(color);
-      if (kind === 'color' || kind === 'remove') assert.equal(price, PRICES[kind]);
+      if (['color', 'remove', 'copy'].includes(kind)) assert.equal(price, PRICES[kind]);
       if (kind !== 'stone') continue;
-      shapes.add(shape);
+      shapes[shape] = (shapes[shape] ?? 0) + 1;
       const special = SPECIAL_SHAPES.includes(shape);
       stones[special ? 'special' : ability ? 'ability' : 'plain'] += 1;
       if (special) assert.equal(ability !== null, shape === 'cross');
       const base = ability ? PRICES.abilities[ability] : PRICES.shapes[shape] ?? PRICES.plain;
       assert.equal(price, base + (shape === 'cross' ? PRICES.alwaysAbility : 0));
     }
-    for (const kind of ['color', 'ability', 'remove']) assert.ok((count[kind] ?? 0) <= 1, kind);
+    for (const kind of ['color', 'ability', 'remove', 'copy']) assert.ok((count[kind] ?? 0) <= 1, kind);
     const ids = offers.filter((o) => o.kind === 'module').map((o) => o.id);
     assert.equal(new Set(ids).size, ids.length);
   }
   assert.deepEqual(Object.keys(kinds).sort(), Object.keys(OFFER_WEIGHTS).sort());
   for (const kind of ['module', 'ability', 'remove']) assert.ok(kinds[kind] * 2 < kinds.stone, kind);
-  assert.equal(shapes.size, 11);
+  assert.ok(kinds.copy * 2 < kinds.remove);
+  assert.deepEqual(Object.keys(shapes).sort(), Object.keys(SHAPES).sort());
+  // je seltener die Stufe, desto weniger Karten je Form
+  const perShape = ['common', 'uncommon', 'rare', 'veryRare'].map((rarity) => {
+    const ids = Object.keys(SHAPES).filter((id) => rarityOf(id) === rarity);
+    return ids.reduce((sum, id) => sum + shapes[id], 0) / ids.length;
+  });
+  assert.deepEqual(perShape, [...perShape].sort((a, b) => b - a));
+  assert.ok(BASE_SHAPES.every((id) => rarityOf(id) === 'common'));
   assert.deepEqual([...colors].sort(), [...PIECE_COLORS].sort());
   assert.ok(stones.ability > stones.plain && stones.plain > stones.special && stones.special > 0);
 });
@@ -170,6 +178,17 @@ test('Stein entfernen: der gewählte, nie unter 7 Steine', () => {
   for (const target of [null, 99]) assert.equal(buyOffer(run, 0, target), run); // kein Stein gewählt
 });
 
+test('Stein kopieren: ein eigener Stein mit derselben Form, Farbe und Fähigkeit', () => {
+  const run = shopWith({ kind: 'copy', price: PRICES.copy });
+  const deck = run.deck.map((p, i) => (i === 3 ? { ...p, color: 'red', ability: 'ember' } : p));
+  const next = buyOffer({ ...run, deck }, 0, 3);
+  assert.deepEqual([next.deck.length, next.coins, next.nextId], [15, 100 - PRICES.copy, run.nextId + 1]);
+  assert.deepEqual(next.deck.at(-1), { ...deck[3], id: `s${run.nextId}` });
+  assert.deepEqual(next.deck.slice(0, -1), deck);
+  assert.equal(new Set(next.deck.map((p) => p.id)).size, 15);
+  for (const target of [null, 99]) assert.equal(buyOffer(run, 0, target), run);
+});
+
 test('Farbe tauschen und Fähigkeit geben: nur das Angebotene, nur wenn es etwas ändert', () => {
   const color = shopWith({ kind: 'color', color: 'green', price: 2 });
   assert.deepEqual(buyOffer(color, 0, 0).deck[0], { ...color.deck[0], color: 'green' });
@@ -208,7 +227,7 @@ test('Schaufenster zeigt fünf Karten, jeder Lieferant bringt seine Art öfter',
   const count = (owned, kind) => Array.from({ length: 1500 }, (_, i) => createOffers(i, owned)).flat().filter((o) => o.kind === kind).length;
   assert.ok(SEEDS.every((seed) => createOffers(seed, ['showcase']).length === 5));
   const suppliers = Object.keys(MODULES).filter((id) => MODULES[id].supplies);
-  assert.deepEqual(suppliers.map((id) => MODULES[id].supplies).sort(), Object.keys(OFFER_WEIGHTS).sort());
+  assert.deepEqual([...suppliers.map((id) => MODULES[id].supplies), 'copy'].sort(), Object.keys(OFFER_WEIGHTS).sort()); // Kopieren bleibt selten
   for (const id of suppliers) {
     const kind = MODULES[id].supplies;
     assert.ok(count([id], kind) > count(['seal'], kind) * (kind === 'stone' ? 1.15 : 1.4), id);
@@ -227,7 +246,7 @@ test('Helfer belegen keinen Platz und kommen nicht in die Runde', () => {
   assert.deepEqual([current.modules, current.config.slots], [FULL, 5]);
   // Was Punkte oder Münzen bringt, ist nie ein Helfer
   for (const id of Object.keys(MODULES)) {
-    const scores = ['onClear', 'extraCombo', 'storesBlast', 'waivesCurse', 'interest'].some((key) => key in MODULES[id]);
+    const scores = ['onClear', 'extraCombo', 'storesBlast', 'waivesCurse', 'interest', 'gains', 'comboRests', 'emptyUpTo', 'keepsWait', 'stonesPerCoin', 'extraShape', 'extraColors', 'sandNext', 'extraDigs', 'copiesLeft'].some((key) => key in MODULES[id]);
     assert.equal(isHelper(id), !scores, id);
   }
 });
@@ -293,7 +312,8 @@ test('Ohne Shop bewirken Shop-Befehle nichts, der Run bleibt JSON', () => {
 test('Alle Formen, Bosse und Dienste haben Texte', () => {
   for (const id of Object.keys(BOSSES)) assert.ok(de[`boss.${id}`] && [1, 2, 3].every((n) => de[`boss.${id}.text.${n}`]) && de[`boss.${id}.more`], id);
   for (const id of Object.keys(OFFER_WEIGHTS)) assert.ok(de[`shop.${id}`], id);
-  for (const id of SPECIAL_SHAPES) assert.ok(de[`shape.${id}`], id);
+  for (const id of SPECIAL_SHAPES) assert.ok(de[`shape.${id}`] && PRICES.shapes[id] !== undefined || SHAPES[id].alwaysAbility, id);
+  for (const id of ['common', ...Object.keys(RARITY)]) assert.ok(de[`rarity.${id}`], id);
 });
 
 test('Voller Run: 8 Etappen, jeder der acht Bosse einmal, Kurzschluss ab Etappe 3', () => {

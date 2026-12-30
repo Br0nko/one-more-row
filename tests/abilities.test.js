@@ -43,8 +43,8 @@ function setup(shape, ability, lines, { legend, modules = [], ...state } = {}) {
 const score = (s, ...commands) => play(s, ...commands, 'drop').state.score;
 
 test('Alle Fähigkeiten und Module haben Namen und Text in beiden Sprachen', () => {
-  assert.equal(Object.keys(ABILITIES).length, 17);
-  assert.equal(Object.keys(MODULES).length, 49);
+  assert.equal(Object.keys(ABILITIES).length, 16);
+  assert.equal(Object.keys(MODULES).length, 84);
   for (const id of Object.keys(ABILITIES)) assert.ok(de[`ability.${id}`] && de[`ability.${id}.text`], id);
   for (const id of Object.keys(MODULES)) assert.ok(de[`module.${id}`] && de[`module.${id}.text`], id);
 });
@@ -191,7 +191,7 @@ test('Recycler: gesprengte Punkte gehen einmal in die nächste Räumung, Kristal
   const legend = { a: { ability: 'crystal' } };
   const s = setup('bar', 'bomb', ['a###....', '#.......'], { legend, modules: ['recycler'] });
   let { state } = play(s, ...left, 'drop');
-  assert.equal(state.charge, 3 * (35 + 3 * 5));
+  assert.equal(state.charge, 35 + 3 * 5);
   state = { ...state, board: board(['##..####', '##..####']) };
   state = play(state, 'left', 'drop').state;
   assert.equal(state.score, (80 + 150) * 2);
@@ -318,11 +318,6 @@ test('Zwilling: +40 Punkte je anderem Stein gleicher Form in der Räumung', () =
   assert.equal(score(setup('bar', 'twin', ['....aabb'], { legend }), ...left), 120);
   assert.equal(score(setup('bar', 'twin', ['....aacc'], { legend }), ...left), 80);
   assert.equal(score(setup('bar', 'twin', ['....cccc'], { legend }), ...left), 40);
-});
-
-test('Kontrast: +15 Punkte je verschiedener Farbe', () => {
-  assert.equal(score(setup('bar', 'contrast', ['....aabb'], { legend: colored('red', 'green') }), ...left), 40 + 45);
-  assert.equal(score(setup('bar', 'contrast', ['....aaaa'], { legend: colored('pink') }), ...left), 40 + 15);
 });
 
 test('Sortenrein: ab dem dritten Stein der häufigsten Form, höchstens +5', () => {
