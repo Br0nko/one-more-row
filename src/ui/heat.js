@@ -10,6 +10,9 @@ const PIXEL = 4;
 /** 0 ohne Combo, 1 bei Combo 2 … 4 ab Combo 5. */
 export const heatOf = (combo) => Math.min(MAX_HEAT, Math.max(0, combo - 1));
 
+/** Farbe der Flamme ab Combo 2. */
+export const heatColor = (combo) => COLORS[heatOf(combo) - 1];
+
 /** Zwischenstand von from nach to, age ms nach dem Wechsel. */
 export const heatAt = ({ from, to, start }, now) => from + (to - from) * Math.min(1, Math.max(0, now - start) / HEAT_TIME);
 

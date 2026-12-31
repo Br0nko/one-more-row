@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#07060f">
-  <meta name="version" content="1.4.0">
+  <meta name="version" content="1.5.0">
   <title>One More Row</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%2307060f' d='M0 0h8v8H0z'/><path fill='%23ff4fa3' d='M1 5h6v2H1z'/><path fill='%233fe0e8' d='M1 2h2v2H1z'/></svg>">
   <link rel="preload" href="assets/fonts/PixelifySans.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=416795f4">
+  <link rel="stylesheet" href="css/style.css?v=41f4106c">
   <!-- Versionsnummern: node tools/version.mjs -->
   <script type="importmap">
   { "imports": {
@@ -27,18 +27,19 @@
     "./src/core/scoring.js": "./src/core/scoring.js?v=34f3dbcf",
     "./src/core/shop.js": "./src/core/shop.js?v=046433a5",
     "./src/core/unlocks.js": "./src/core/unlocks.js?v=d679bcf1",
-    "./src/lang/de.js": "./src/lang/de.js?v=4b4be584",
-    "./src/lang/en.js": "./src/lang/en.js?v=eabf217e",
+    "./src/lang/de.js": "./src/lang/de.js?v=bab8b0f3",
+    "./src/lang/en.js": "./src/lang/en.js?v=7d9f2621",
     "./src/ui/audio.js": "./src/ui/audio.js?v=c4f7aab5",
+    "./src/ui/awards.js": "./src/ui/awards.js?v=b1ada7b6",
     "./src/ui/backdrop.js": "./src/ui/backdrop.js?v=a015c2ac",
     "./src/ui/backup.js": "./src/ui/backup.js?v=52775449",
-    "./src/ui/collection.js": "./src/ui/collection.js?v=9e2b1cdd",
+    "./src/ui/collection.js": "./src/ui/collection.js?v=c165fe68",
     "./src/ui/deck-stats.js": "./src/ui/deck-stats.js?v=5b4acc7d",
     "./src/ui/demo-view.js": "./src/ui/demo-view.js?v=b60df473",
     "./src/ui/demos.js": "./src/ui/demos.js?v=e42113df",
     "./src/ui/director.js": "./src/ui/director.js?v=5c3738da",
     "./src/ui/focus.js": "./src/ui/focus.js?v=c5874d78",
-    "./src/ui/heat.js": "./src/ui/heat.js?v=7508adb7",
+    "./src/ui/heat.js": "./src/ui/heat.js?v=22cef3a4",
     "./src/ui/helper-demo.js": "./src/ui/helper-demo.js?v=dd140150",
     "./src/ui/hints.js": "./src/ui/hints.js?v=0dc98776",
     "./src/ui/howto.js": "./src/ui/howto.js?v=cf82133f",
@@ -51,7 +52,7 @@
     "./src/ui/keys.js": "./src/ui/keys.js?v=0b01d7e4",
     "./src/ui/lab.js": "./src/ui/lab.js?v=320c0bff",
     "./src/ui/log.js": "./src/ui/log.js?v=cd6dfb57",
-    "./src/ui/main.js": "./src/ui/main.js?v=86b348e9",
+    "./src/ui/main.js": "./src/ui/main.js?v=4867c673",
     "./src/ui/marks.js": "./src/ui/marks.js?v=a6b23f5f",
     "./src/ui/menukeys.js": "./src/ui/menukeys.js?v=56b25a4d",
     "./src/ui/modules.js": "./src/ui/modules.js?v=a05d83f1",
@@ -71,14 +72,15 @@
     "./src/ui/shop.js": "./src/ui/shop.js?v=6abaded2",
     "./src/ui/songs/arcade.js": "./src/ui/songs/arcade.js?v=237d4933",
     "./src/ui/songs/boss.js": "./src/ui/songs/boss.js?v=bc8ab8d8",
-    "./src/ui/sound.js": "./src/ui/sound.js?v=44677516",
-    "./src/ui/sprites.js": "./src/ui/sprites.js?v=e6896b8d",
-    "./src/ui/stats-view.js": "./src/ui/stats-view.js?v=ac57d7c1",
-    "./src/ui/stats.js": "./src/ui/stats.js?v=8e42bc8b",
+    "./src/ui/sound.js": "./src/ui/sound.js?v=2b3f7cba",
+    "./src/ui/sprites.js": "./src/ui/sprites.js?v=9dd40f96",
+    "./src/ui/stats-view.js": "./src/ui/stats-view.js?v=1ad15da2",
+    "./src/ui/stats.js": "./src/ui/stats.js?v=9b3f0376",
     "./src/ui/stone.js": "./src/ui/stone.js?v=c4f89ab7",
-    "./src/ui/symbols.js": "./src/ui/symbols.js?v=bfbbddab",
+    "./src/ui/symbols.js": "./src/ui/symbols.js?v=040f98a7",
     "./src/ui/tally.js": "./src/ui/tally.js?v=775af06b",
     "./src/ui/timeline.js": "./src/ui/timeline.js?v=e445264a",
+    "./src/ui/toasts.js": "./src/ui/toasts.js?v=0e46e5e6",
     "./src/ui/touch.js": "./src/ui/touch.js?v=41192a77"
   } }
   </script>
@@ -170,7 +172,7 @@
 
   <section id="statistics" class="screen" aria-labelledby="stats-title" hidden>
     <div class="card">
-      <header><h2 id="stats-title" data-i18n="stats"></h2></header>
+      <header><h2 id="stats-title" data-i18n="stats"></h2><p id="stats-time" class="version"></p></header>
       <div id="stats-list" class="stats-list"></div>
       <button id="stats-close" class="btn btn-main" type="button" data-i18n="back"></button>
     </div>
@@ -334,7 +336,6 @@
         <p class="purse"><span data-i18n="coins"></span> <b id="map-coins"></b></p>
       </header>
       <p id="map-mode" class="night" hidden></p>
-      <p class="news" hidden></p>
       <ol id="map-rounds" class="rounds"></ol>
       <button id="map-start" class="btn btn-main" type="button" data-i18n="startRound"></button>
       <button id="map-menu" class="btn" type="button" data-i18n="menu"></button>
@@ -346,7 +347,6 @@
       <h2 id="reward-title"></h2>
       <p class="result"><b id="reward-score"></b><span class="of"> / <span id="reward-target"></span></span></p>
       <dl id="reward-coins" class="summary coins"></dl>
-      <p class="news" hidden></p>
       <div id="loot" class="loot" hidden>
         <h3 data-i18n="loot"></h3>
         <div id="loot-cards"></div>
@@ -402,8 +402,7 @@
         <dt id="end-curse-label" data-i18n="curseCost"></dt><dd id="end-curse"></dd>
         <dt data-i18n="seed"></dt><dd id="end-seed"></dd>
       </dl>
-      <p class="news" hidden></p>
-      <p id="end-records" class="news record" hidden></p>
+      <p id="end-records" class="record" hidden></p>
       <p id="end-endless-text" class="night" data-i18n="endless.text" hidden></p>
       <button id="end-endless" class="btn btn-main" type="button" data-i18n="endless" hidden></button>
       <button id="restart" class="btn btn-main" type="button" data-i18n="restart"></button>
@@ -411,8 +410,9 @@
     </div>
   </section>
 
+  <div id="toasts" class="toasts" aria-live="polite"></div>
   <div id="info" class="info" role="status" hidden></div>
 
-  <script type="module" src="src/ui/main.js?v=86b348e9"></script>
+  <script type="module" src="src/ui/main.js?v=4867c673"></script>
 </body>
 </html>

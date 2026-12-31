@@ -3,13 +3,14 @@ import { ABILITIES, isHelper, MODULES, PLAYSTYLES, tierOf } from '../core/effect
 import { createPiece, RARITY, rarityOf, shapeCells, SHAPES } from '../core/pieces.js';
 import { MIN_DECK, PRICES } from '../core/shop.js';
 import { taskFor, TASKS } from '../core/unlocks.js';
+import { awardProgress, AWARDS, hasAward } from './awards.js';
 import { playDemo, stopDemo } from './demo-view.js';
 import { CARD_IDS } from './helper-demo.js';
 import { t } from './i18n.js';
 import { progress } from './progress.js';
 import { abilityTag, moduleTags, rankTag, rich, shapeTag, styleTags } from './rich.js';
 import { drawPiece } from './renderer.js';
-import { createGhost, createIcon } from './sprites.js';
+import { createAward, createGhost, createIcon, createSign } from './sprites.js';
 
 // Sammlung: je Kategorie ein Raster, darunter die Beschreibung des gewählten Eintrags.
 // Gesperrtes nennt seine Aufgabe. Neue Inhalte erscheinen über GROUPS von selbst.
@@ -32,6 +33,24 @@ const cardTier = (id) => (id === 'copy' ? 'veryRare' : 'common');
 const TIERS = ['common', ...Object.keys(RARITY)];
 /** Von Normal bis Rarität, innerhalb einer Stufe in der bisherigen Reihenfolge. */
 const byTier = (ids, tier) => [...ids].sort((a, b) => TIERS.indexOf(tier(a)) - TIERS.indexOf(tier(b)));
+
+/** Statt eines Beispiels: das Symbol groß, bei Zählern mit Stand und Balken. */
+function awardStill(id) {
+  const box = document.createElement('div');
+  const progress = awardProgress(id);
+  box.className = 'award-still';
+  box.append(createAward(id, 112));
+  if (progress) {
+    const label = document.createElement('b');
+    const bar = document.createElement('i');
+    label.textContent = `${progress.value}/${progress.goal}`;
+    bar.style.setProperty('--part', `${(100 * progress.value) / progress.goal}%`);
+    box.append(label, bar);
+  }
+  return box;
+}
+
+// goals: Einträge sind Ziele, die man immer sieht, statt Inhalte, die eine Aufgabe freischaltet
 const GROUPS = {
   abilities: { ids: byTier(Object.keys(ABILITIES), tierOf), icon: (id) => createIcon('ability', id, 32), name: 'ability', text: text('ability'), tier: tierOf },
   modules: { ids: PLAYSTYLES.flatMap((style) => byTier(Object.keys(MODULES).filter((id) => MODULES[id].style === style), tierOf)), ...moduleGroup },
@@ -39,9 +58,10 @@ const GROUPS = {
   shapes: { ids: Object.keys(SHAPES), icon: (id) => shapeIcon(id), still: (id) => shapeIcon(id, 32), name: 'shape', text: (id) => t('blocks', { n: shapeCells(id).length }), tier: rarityOf },
   cards: { ids: byTier(CARD_IDS, cardTier), icon: (id) => createIcon('shop', id, 32), name: 'shop', text: cardText, rank: cardTier },
   bosses: { ids: Object.keys(BOSSES), icon: (id) => createGhost(id, 36), name: 'boss', text: (id) => t(`boss.${id}.more`).replace(/\b(I+) /g, '$1\u00a0'), wide: true },
+  awards: { ids: byTier(Object.keys(AWARDS), (id) => AWARDS[id].tier), icon: (id) => createAward(id, 28), still: awardStill, name: 'award', text: text('award'), tier: (id) => AWARDS[id].tier, goals: true },
 };
 // Spielarten stehen im Menü „Neuer Run“, gemeldet werden sie wie alles andere
-const NEWS = { ...GROUPS, modes: { ids: Object.values(TASKS).flatMap((task) => task.modes ?? []), name: 'mode' } };
+const NEWS = { ...GROUPS, modes: { ids: Object.values(TASKS).flatMap((task) => task.modes ?? []), name: 'mode', icon: (id) => createSign(id, 32) } };
 
 /** Farbe der Kachel und der Beschreibung, wie im Shop. */
 const rankOf = ({ rank, tier }, id) => (rank ?? tier)?.(id) ?? 'common';
@@ -54,6 +74,9 @@ function openTask(kind, id) {
   const task = taskFor(GROUPS[kind].tasks ?? kind, id);
   return task === null || progress.done.includes(task) ? null : task;
 }
+
+/** Noch gesperrt oder noch nicht geschafft? */
+const isClosed = (kind, id) => (GROUPS[kind].goals ? !hasAward(id) : openTask(kind, id) !== null);
 
 function drawDetail() {
   const id = picked[shown];
@@ -73,7 +96,7 @@ function drawDetail() {
   name.append(label, ...(group.name === 'module' ? moduleTags(id) : []), ...(shown === 'abilities' ? styleTags(id) : []));
   const line = document.createElement('p');
   line.append(...(task ? [t(`task.${task}`)] : [...rich(group.text(id)), ...(group.tier ? [' · ', rankTag(group.tier(id))] : [])]));
-  $('collection-detail').className = task ? 'collection-detail locked' : 'collection-detail';
+  $('collection-detail').className = isClosed(shown, id) ? 'collection-detail locked' : 'collection-detail';
   $('collection-detail').dataset.rank = task ? 'common' : rankOf(group, id);
   $('collection-detail').replaceChildren(name, line);
 }
@@ -82,14 +105,14 @@ function tile(id, i) {
   const group = GROUPS[shown];
   const node = document.createElement('button');
   const name = document.createElement('span');
-  const locked = openTask(shown, id) !== null;
+  const locked = isClosed(shown, id);
   node.type = 'button';
   node.className = locked ? 'btn tile locked' : 'btn tile';
   node.dataset.id = id;
   node.dataset.rank = rankOf(group, id);
   node.style.setProperty('--i', i % 12);
   name.textContent = t(`${group.name}.${id}`);
-  node.setAttribute('aria-label', name.textContent + (locked ? `, ${t('locked')}` : ''));
+  node.setAttribute('aria-label', name.textContent + (locked ? `, ${t(group.goals ? 'awardOpen' : 'locked')}` : ''));
   node.append(group.icon(id), name);
   node.addEventListener('click', () => {
     picked[shown] = id;
@@ -105,7 +128,7 @@ function tab(kind) {
   node.type = 'button';
   node.className = 'btn';
   node.setAttribute('aria-pressed', kind === shown);
-  count.textContent = `${ids.filter((id) => !openTask(kind, id)).length}/${ids.length}`;
+  count.textContent = `${ids.filter((id) => !isClosed(kind, id)).length}/${ids.length}`;
   node.append(t(`group.${kind}`), count);
   node.addEventListener('click', () => {
     shown = kind;
@@ -136,6 +159,6 @@ export function drawCollection() {
   markMore();
 }
 
-/** „Freigeschaltet: Sand, Nachbeben“ für die übergebenen Aufgaben. */
-export const unlockedNames = (tasks) => tasks.flatMap((task) => Object.entries(NEWS)
-  .flatMap(([kind, { name, ids, tasks: source = kind }]) => (TASKS[task][source] ?? []).filter((id) => ids.includes(id)).map((id) => t(`${name}.${id}`))));
+/** Was eine Aufgabe freigibt, mit Symbol und Namen, für die Meldung nach der Runde. */
+export const unlockedBy = (task) => Object.entries(NEWS)
+  .flatMap(([kind, { name, ids, icon, tasks: source = kind }]) => (TASKS[task][source] ?? []).filter((id) => ids.includes(id)).map((id) => ({ icon: icon(id), name: t(`${name}.${id}`) })));

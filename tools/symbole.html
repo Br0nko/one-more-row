@@ -3,7 +3,8 @@
 <script type="module">
 // Alle Symbole nebeneinander, groß und in Spielgröße. Nur für die Entwicklung.
 import { ABILITIES, MODULES, PLAYSTYLES } from '../src/core/effects.js';
-import { createIcon, drawBlock } from '../src/ui/sprites.js';
+import { AWARD_SYMBOLS } from '../src/ui/symbols.js';
+import { createAward, createIcon, drawBlock } from '../src/ui/sprites.js';
 import de from '../src/lang/de.js';
 const block = (ability, size) => {
   const c = document.createElement('canvas');
@@ -27,4 +28,5 @@ add(Object.keys(ABILITIES).map((id) => [de[`ability.${id}`], createIcon('ability
 const rank = ([, d]) => (d.helper ? 99 : PLAYSTYLES.indexOf(d.style ?? 'generic'));
 add(Object.entries(MODULES).sort((a, b) => rank(a) - rank(b)).map(([id]) => [de[`module.${id}`], createIcon('module', id, 48), createIcon('module', id, 16)]));
 add(['module', 'stone', 'color', 'ability', 'remove', 'copy'].map((id) => [id, createIcon('shop', id, 32), createIcon('shop', id, 16)]));
+add(Object.keys(AWARD_SYMBOLS).map((id) => [de[`award.${id}`], createAward(id, 56), createAward(id, 28)]));
 </script>

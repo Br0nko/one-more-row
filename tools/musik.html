@@ -100,7 +100,7 @@
     const LIST = {
       Schieben: 'move', Senken: 'lower', Drehen: 'rotate', Halten: 'hold', 'Geht nicht': 'reject', Rostig: 'rust', Landung: 'land', Kopie: 'copy', Sand: 'sand',
       Bombe: 'blast', Glanzstück: 'special', Münze: 'coin', Kurzschluss: 'fuse', Presse: 'press', 'Boss zerfällt': 'defeat', Sieg: 'won', Niederlage: 'lost',
-      Freigeschaltet: 'unlock', Knopf: 'tap', Kauf: 'buy', Würfeln: 'reroll',
+      Erfolg: 'award', Freigeschaltet: 'unlock', Stromausfall: 'dark', Knopf: 'tap', Kauf: 'buy', Würfeln: 'reroll',
     };
     for (const [label, name] of Object.entries(LIST)) {
       button('sounds', label, () => {

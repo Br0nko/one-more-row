@@ -20,7 +20,7 @@ Dann die angezeigte Adresse öffnen, normalerweise <http://localhost:8080>. Ist 
 
 **Freischaltungen mitnehmen:** In den Optionen steht unter „Sicherung“ ein Code, der sich auf einem anderen Gerät einlösen lässt.
 
-**Statistik und Hinweise:** Rekorde und Siege je Spielweise stehen im Hauptmenü unter „Statistik“. Sie bleiben in diesem Browser und sind nicht im Sicherungscode. Neue Spieler sehen im ersten Run kurze Hinweise, in den Optionen lassen sie sich abschalten oder neu starten.
+**Statistik, Erfolge und Hinweise:** Rekorde, Combos, Spielzeit und Siege je Spielweise stehen im Hauptmenü unter „Statistik“, 20 Erfolge in der Sammlung. Sie bleiben in diesem Browser und sind nicht im Sicherungscode. Neue Spieler sehen im ersten Run kurze Hinweise, in den Optionen lassen sie sich abschalten oder neu starten.
 
 **Fähigkeiten und Module ausprobieren:** `http://localhost:8080/?test` blendet im Startmenü das Testmenü ein: eine einzelne Runde mit frei gewähltem Deck, Modulen, Boss und Stufe.
 

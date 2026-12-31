@@ -8,8 +8,9 @@ import { DEFEAT_TIME } from './backdrop.js';
 import { createDirector } from './director.js';
 import { drawEnd } from './hud.js';
 import { applyTexts, getLang, setLang, t } from './i18n.js';
+import { resetAwards, trackAwards } from './awards.js';
 import { bindReset, drawBackup } from './backup.js';
-import { drawCollection, unlockedNames } from './collection.js';
+import { drawCollection } from './collection.js';
 import { drawHowto, openHowto, stopHowto, turnPage } from './howto.js';
 import { currentHint, hintsOn, isOpenHint, seeHint, setHints, trackHints } from './hints.js';
 import { bindInfo, hideInfo, pieceEntries, showInfo } from './info.js';
@@ -31,8 +32,9 @@ import arcade from './songs/arcade.js';
 import boss from './songs/boss.js';
 import { sound } from './sound.js';
 import { createSign } from './sprites.js';
-import { getStats, newRecords, resetStats, startStats, trackStats } from './stats.js';
+import { getStats, newRecords, resetStats, saveTime, startStats, trackStats, trackTime } from './stats.js';
 import { drawStats } from './stats-view.js';
+import { addToasts, clearToasts, playToasts } from './toasts.js';
 import { bindGestures } from './touch.js';
 
 const LAB_COINS = 15; // damit das Sparschwein im Testmenü etwas tut
@@ -59,8 +61,7 @@ let tab = 'game'; // offene Kategorie der Optionen
 let endTimer = 0;
 let lootFrom = 0; // ab wann die Beute anklickbar ist
 let skipFrom = Infinity; // ab wann eine Eingabe die Animation des besiegten Bosses abkürzt
-let news = []; // Freischaltungen, die noch gemeldet werden
-const NEWS_SCREENS = ['map', 'reward', 'end'];
+const TOAST_SCREENS = ['map', 'reward', 'shop', 'end']; // hier melden sich Erfolge und neue Inhalte
 // ?seed=123 legt den ersten Run fest, z. B. zum Nachstellen eines Fehlers
 let fixedSeed = query.get('seed');
 
@@ -76,9 +77,9 @@ const running = () => (run ? run.phase !== 'lost' : state?.status === 'playing')
 /** Wohin „Weiterspielen“ führt. */
 const currentScreen = () => (run ? PHASE_SCREEN[run.phase] : 'game');
 
-/** Meldet neue Freischaltungen auf der nächsten Karte zwischen den Runden. */
+/** Neue Freischaltungen melden sich zwischen den Runden. */
 function track(events) {
-  news.push(...trackProgress(run, events));
+  addToasts('unlock', trackProgress(run, events));
 }
 
 /** Ohne Maus gelten die Gesten, sonst die eingestellten Tasten. */
@@ -104,7 +105,6 @@ function setRun(next) {
 function show(next) {
   clearTimeout(endTimer);
   skipFrom = Infinity;
-  if (NEWS_SCREENS.includes(screen) && next !== screen) news = [];
   const arrived = next !== screen;
   screen = next;
   if (arrived) {
@@ -143,12 +143,7 @@ function show(next) {
     $('end-records').textContent = `${t('record')}: ${records.map((id) => `${t(`stats.${id}`)} ${getStats()[id]}`).join(' · ')}`;
   }
 
-  if (NEWS_SCREENS.includes(next)) {
-    const box = document.querySelector(`#${next} .news`);
-    box.hidden = news.length === 0 || !run;
-    box.textContent = `${t('unlocked')}: ${unlockedNames(news).join(', ')}`;
-    if (!box.hidden && arrived) sound.unlock();
-  }
+  playToasts(Boolean(run) && TOAST_SCREENS.includes(next));
 
   // Im Shop bekommt keine Taste den Fokus, damit eine gedrückte Leertaste nichts auslöst
   const focus = {
@@ -279,6 +274,7 @@ function command(name, fresh = true) {
     after = out.run.current;
     logRun(run, out.run);
     trackStats(run, out.run, events);
+    addToasts('award', trackAwards(out.run, events));
     trackHints(before, after, events);
     run = out.run;
     track(events);
@@ -386,8 +382,9 @@ for (const btn of document.querySelectorAll('[data-tab]')) {
 $('options-close').addEventListener('click', () => show('start'));
 bindReset(() => {
   run = state = null;
-  news = [];
+  clearToasts();
   resetStats();
+  resetAwards();
   setHints(true);
   updateOptions();
   saveRun(null);
@@ -483,6 +480,11 @@ function startAudio() {
 }
 for (const type of ['pointerdown', 'pointerup', 'keydown', 'click']) window.addEventListener(type, startAudio, true);
 startAudio();
+
+// Spielzeit zählt nur im Run, nicht in den Menüs und nicht im Testmenü
+const RUN_SCREENS = Object.values(PHASE_SCREEN);
+for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => trackTime(Boolean(run) && RUN_SCREENS.includes(screen)), true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveTime(); });
 
 // Leiser Klick für Knöpfe ohne eigenen Klang; Shop und Beute haben welche
 window.addEventListener('click', (e) => {

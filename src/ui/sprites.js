@@ -1,7 +1,7 @@
 import { ABILITIES, MODULES } from '../core/effects.js';
 import { shard } from './backdrop.js';
 import { PALETTE } from './palette.js';
-import { ABILITY_SYMBOLS, COLORS, GROUNDS, MODULE_SYMBOLS, SIGNS } from './symbols.js';
+import { ABILITY_SYMBOLS, AWARD_SYMBOLS, COLORS, GROUNDS, MODULE_SYMBOLS, SIGNS } from './symbols.js';
 
 // Nur Blöcke mit Fähigkeit tragen ein Muster: weiß auf dunklem Kern, die Farbe bleibt als Rahmen.
 // Blöcke ohne Fähigkeit sind einfarbig, damit man beide sofort unterscheidet.
@@ -219,6 +219,19 @@ export function drawDefeat(ctx, id, { x, y }, pixel, age, white) {
 }
 
 /** Symbol als eigene kleine Leinwand; kind: 'module' | 'ability' | 'shop' */
+/** Erfolg: Gold auf Schwarz, der Glanz weiß. */
+export function createAward(id, cssSize = 32) {
+  const { canvas, ctx } = iconCanvas(14, 14, cssSize);
+  ctx.fillStyle = PALETTE.black;
+  ctx.fillRect(0, 0, 14, 14);
+  AWARD_SYMBOLS[id].forEach((row, y) => [...row].forEach((c, x) => {
+    if (c === '.') return;
+    ctx.fillStyle = PALETTE[c === 'o' ? 'white' : 'yellow'];
+    ctx.fillRect(x + 1, y + 1, 1, 1);
+  }));
+  return canvas;
+}
+
 export function createIcon(kind, id, cssSize = 16) {
   const supplies = kind === 'module' && MODULES[id].supplies;
   if (supplies) return drawTruck(supplies, cssSize);

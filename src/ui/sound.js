@@ -84,7 +84,13 @@ export const sound = {
     tone(note(-24), 0.3, { type: 'sawtooth', gain: 0.24, to: note(-29) });
     noise(0.18, { gain: 0.35, cutoff: 700 });
   },
-  unlock: () => [0, 3, 7, 12].forEach((n, i) => tone(note(n), 0.16, { type: 'triangle', gain: 0.25, delay: 0.2 + i * 0.08 })),
+  /** Erfolg: kurzer Tusch, darüber ein Funkeln. */
+  award: () => {
+    [[0, 0], [0, 0.1], [7, 0.2], [12, 0.3]].forEach(([n, delay], i) => tone(note(n), i === 3 ? 0.4 : 0.09, { gain: 0.17, delay }));
+    [24, 27, 31].forEach((n, i) => tone(note(n), 0.12, { type: 'triangle', gain: 0.14, delay: 0.42 + i * 0.07 }));
+  },
+  /** Neue Inhalte: vier weiche Töne aufwärts. */
+  unlock: () => [0, 3, 7, 12].forEach((n, i) => tone(note(n), 0.16, { type: 'triangle', gain: 0.25, delay: 0.04 + i * 0.08 })),
   /** Eindrehen und Leergeräumt: die seltenen Glanzstücke. */
   special: () => [0, 7, 12, 19].forEach((n, i) => tone(note(n), 0.14, { type: 'triangle', gain: 0.3, delay: i * 0.04 })),
   step: (index) => tone(midiToFreq(stepMidi(index)), 0.14, { type: 'triangle', gain: 0.3 }),

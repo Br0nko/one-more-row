@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRun, playRun, startRound } from '../src/core/run.js';
-import { beginRun, countStep, emptyStats, newRecords, readStats, statsFromLog } from '../src/ui/stats.js';
+import { addTime, beginRun, countStep, emptyStats, hoursOf, newRecords, readStats, statsFromLog, statsSummary } from '../src/ui/stats.js';
 import { boardFrom } from './helpers.js';
 
 const started = (options = {}) => startRound({ ...createRun({ seed: 1 }), ...options });
@@ -38,6 +38,34 @@ test('Rekorde gelten gegen den Stand vor dem Run, im ersten Run keine', () => {
   assert.deepEqual(newRecords(later), []);
   assert.deepEqual(newRecords(countStep(later, run, run, cleared({ result: 501 }))), ['bestClear']);
   assert.deepEqual(newRecords(emptyStats()), []);
+});
+
+test('Jede Combo zählt einmal mit ihrer Länge, ab 5 gemeinsam', () => {
+  const at = (combo) => ({ ...run, current: { ...run.current, combo } });
+  const chain = (list) => list.reduce(([stats, last], combo) => [countStep(stats, at(last), at(combo), cleared({ combo })), combo], [emptyStats(), 0])[0];
+  const lengths = (list) => { const s = chain(list); return [s.combo2, s.combo3, s.combo4, s.combo5]; };
+  assert.deepEqual(lengths([1]), [0, 0, 0, 0]);
+  assert.deepEqual(lengths([1, 2]), [1, 0, 0, 0]);
+  assert.deepEqual(lengths([1, 2, 3, 4]), [0, 0, 1, 0]);
+  assert.deepEqual(lengths([1, 2, 3, 4, 5, 6, 7]), [0, 0, 0, 1]);
+  assert.deepEqual(lengths([3, 6]), [0, 0, 0, 1]); // Nachbeben überspringt Schritte
+  // eine Combo, die vor der Zählung begann, macht nichts negativ
+  assert.deepEqual(countStep(emptyStats(), at(2), at(3), cleared({ combo: 3 })).combo2, 0);
+});
+
+test('Spielzeit: lange Pausen zählen höchstens zwei Minuten', () => {
+  const stats = addTime(addTime(emptyStats(), 1500.4), 3600000);
+  assert.equal(stats.time, 121500);
+  assert.deepEqual(hoursOf(3600000 * 12 + 60000 * 5 + 59000), { h: 12, m: 5 });
+});
+
+test('Fenster: Siegquote gerundet, Spielweisen nach Siegen, ohne Runs keine Quote', () => {
+  const { rate, styles } = statsSummary({ ...emptyStats(), runs: 3, wins: 1, styles: { bomb: 4, sand: 1 } });
+  assert.equal(rate, 33);
+  assert.equal(styles.length, 10);
+  assert.deepEqual(styles.slice(0, 3).map(({ id, share }) => [id, share]), [['bomb', 1], ['sand', 0.25], [styles[2].id, 0]]);
+  const none = statsSummary(emptyStats());
+  assert.ok(none.rate === null && none.styles.every(({ share }) => share === 0));
 });
 
 test('Altes Protokoll wird übernommen, Unlesbares zählt als 0', () => {
