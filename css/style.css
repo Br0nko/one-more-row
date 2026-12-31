@@ -713,6 +713,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .collection-foot { grid-area: foot; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .collection-detail { min-height: 70px; padding: 5px 8px; text-align: left; background: var(--c-dusk); }
 .collection-detail p { margin-top: 4px; font-size: 14px; color: var(--c-mist); }
+.boss-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.boss-levels span { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 2px 8px; font-size: 14px; line-height: 1.15; color: var(--c-white); background: var(--c-night); }
+.boss-levels b { flex: none; min-width: 18px; text-align: center; color: var(--c-red); }
 .collection-detail.locked p { color: var(--c-orange); }
 .tile { display: grid; grid-template-rows: 40px auto; justify-items: center; align-items: center; gap: 4px; min-width: 0; padding: 6px 2px; font-size: 13px; line-height: 1.1; }
 .tile:focus-visible { outline-offset: -4px; }
@@ -758,6 +761,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
   [data-demo="side"] .demo-screen { margin: 0; }
   [data-demo="wide"] .demo-readout { height: 28px; }
   [data-demo="wide"] .collection-detail { min-height: 78px; }
+  .boss-levels { gap: 4px; margin-top: 3px; }
+  .boss-levels span { white-space: pre-line; gap: 3px; min-height: 30px; padding: 1px 2px; font-size: 12px; }
+  .boss-levels b { min-width: 16px; }
+  [data-kind="bosses"] .collection-detail { padding: 3px 8px; }
+  [data-kind="bosses"] .collection-detail p { margin-top: 0; font-size: 13px; }
 }
 /* Handy quer: Beispiel links, alles andere rechts */
 @media (orientation: landscape) and (max-height: 600px) {
@@ -775,6 +783,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .tile { grid-template-rows: 36px; padding: 2px; }
   .tile span { display: none; }
   .collection-detail, [data-demo="wide"] .collection-detail { min-height: 74px; }
+  .boss-levels { gap: 4px; margin-top: 3px; }
+  .boss-levels span { white-space: pre-line; gap: 3px; min-height: 30px; padding: 1px 2px; font-size: 12px; }
+  .boss-levels b { min-width: 16px; }
+  [data-kind="bosses"] .collection-detail { padding: 3px 8px; }
+  [data-kind="bosses"] .collection-detail p { margin-top: 0; font-size: 13px; }
   .collection-still { margin: 0 auto 60px; }
   [data-demo="side"] #demo:not([hidden]) { display: block; }
   [data-demo="side"] .demo-screen { margin: 0 auto; }

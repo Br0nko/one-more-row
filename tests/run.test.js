@@ -11,6 +11,7 @@ import { upgrade } from '../src/ui/save.js';
 import { blockedReason, createLoot, createOffers, MIN_DECK, OFFER_WEIGHTS, priceOf, PRICES } from '../src/core/shop.js';
 import { poolFor } from '../src/core/unlocks.js';
 import de from '../src/lang/de.js';
+import en from '../src/lang/en.js';
 
 const SEEDS = Array.from({ length: 300 }, (_, i) => i);
 
@@ -310,7 +311,7 @@ test('Ohne Shop bewirken Shop-Befehle nichts, der Run bleibt JSON', () => {
 });
 
 test('Alle Formen, Bosse und Dienste haben Texte', () => {
-  for (const id of Object.keys(BOSSES)) assert.ok(de[`boss.${id}`] && [1, 2, 3].every((n) => de[`boss.${id}.text.${n}`]) && de[`boss.${id}.more`], id);
+  for (const id of Object.keys(BOSSES)) assert.ok(de[`boss.${id}`] && [1, 2, 3].every((n) => de[`boss.${id}.text.${n}`]) && de[`boss.${id}.more`] && de[`boss.${id}.levels`].split('|').length === 3 && en[`boss.${id}.levels`].split('|').length === 3, id);
   for (const id of Object.keys(OFFER_WEIGHTS)) assert.ok(de[`shop.${id}`], id);
   for (const id of SPECIAL_SHAPES) assert.ok(de[`shape.${id}`] && PRICES.shapes[id] !== undefined || SHAPES[id].alwaysAbility, id);
   for (const id of ['common', ...Object.keys(RARITY)]) assert.ok(de[`rarity.${id}`], id);

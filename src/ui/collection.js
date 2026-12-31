@@ -50,6 +50,20 @@ function awardStill(id) {
   return box;
 }
 
+/** Die drei Stufen eines Bosses nebeneinander. */
+function bossLevels(id) {
+  const box = document.createElement('div');
+  box.className = 'boss-levels';
+  box.append(...t(`boss.${id}.levels`).split('|').map((value, i) => {
+    const cell = document.createElement('span');
+    const level = document.createElement('b');
+    level.textContent = 'I'.repeat(i + 1);
+    cell.append(level, value);
+    return cell;
+  }));
+  return box;
+}
+
 // goals: Einträge sind Ziele, die man immer sieht, statt Inhalte, die eine Aufgabe freischaltet
 const GROUPS = {
   abilities: { ids: byTier(Object.keys(ABILITIES), tierOf), icon: (id) => createIcon('ability', id, 32), name: 'ability', text: text('ability'), tier: tierOf },
@@ -57,7 +71,7 @@ const GROUPS = {
   helpers: { ids: byTier(Object.keys(MODULES).filter(isHelper), tierOf), ...moduleGroup },
   shapes: { ids: Object.keys(SHAPES), icon: (id) => shapeIcon(id), still: (id) => shapeIcon(id, 32), name: 'shape', text: (id) => t('blocks', { n: shapeCells(id).length }), tier: rarityOf },
   cards: { ids: byTier(CARD_IDS, cardTier), icon: (id) => createIcon('shop', id, 32), name: 'shop', text: cardText, rank: cardTier },
-  bosses: { ids: Object.keys(BOSSES), icon: (id) => createGhost(id, 36), name: 'boss', text: (id) => t(`boss.${id}.more`).replace(/\b(I+) /g, '$1\u00a0'), wide: true },
+  bosses: { ids: Object.keys(BOSSES), icon: (id) => createGhost(id, 36), name: 'boss', text: (id) => t(`boss.${id}.more`), extra: bossLevels, wide: true },
   awards: { ids: byTier(Object.keys(AWARDS), (id) => AWARDS[id].tier), icon: (id) => createAward(id, 28), still: awardStill, name: 'award', text: text('award'), tier: (id) => AWARDS[id].tier, goals: true },
 };
 // Spielarten stehen im Menü „Neuer Run“, gemeldet werden sie wie alles andere
@@ -98,7 +112,7 @@ function drawDetail() {
   line.append(...(task ? [t(`task.${task}`)] : [...rich(group.text(id)), ...(group.tier ? [' · ', rankTag(group.tier(id))] : [])]));
   $('collection-detail').className = isClosed(shown, id) ? 'collection-detail locked' : 'collection-detail';
   $('collection-detail').dataset.rank = task ? 'common' : rankOf(group, id);
-  $('collection-detail').replaceChildren(name, line);
+  $('collection-detail').replaceChildren(name, line, ...(!task && group.extra ? [group.extra(id)] : []));
 }
 
 function tile(id, i) {
