@@ -5,7 +5,8 @@ import { audibleTracks, compileSong, STEPS_PER_BAR, STEPS_PER_BEAT, stepsUntil }
 const LOOKAHEAD = 0.15; // s, so weit wird vorausgeplant
 const TICK = 30; // ms
 const FADE_IN = 0.8; // s, damit neue Spuren nicht hereinplatzen
-const DUCK_TIME = 2.2; // s
+const DUCK = 0.45; // so leise wird es am Rundenende, die Musik soll dabei hörbar weiterlaufen
+const DUCK_TIME = 1.4; // s
 const TONE = { menu: { cutoff: 420, gain: 0.6 }, game: { cutoff: 16000, gain: 1 } };
 
 /**
@@ -15,12 +16,12 @@ const TONE = { menu: { cutoff: 420, gain: 0.6 }, game: { cutoff: 16000, gain: 1 
 export function createMusic(songData) {
   let data = songData;
   let song = compileSong(songData);
+  let upcoming = null; // das nächste Stück, übernimmt zum Taktanfang
   let nodes = null;
   let timer = 0;
   let step = 0;
   let nextTime = 0; // Audio-Zeit von `step`
   let mode = 'menu';
-  let combo = 0;
   let manual = null;
   let audible = {};
 
@@ -46,7 +47,7 @@ export function createMusic(songData) {
   /** Neue Spuren steigen zum nächsten Schlag ein, andere klingen zum Taktende aus. */
   function mix() {
     if (!nodes) return;
-    const wanted = manual ?? audibleTracks(song.layers, { mode, combo });
+    const wanted = manual ?? audibleTracks(song.tracks, mode);
     for (const [name, on] of Object.entries(wanted)) {
       if (audible[name] === on) continue;
       audible[name] = on;
@@ -63,12 +64,20 @@ export function createMusic(songData) {
     }
   }
 
+  function swap() {
+    data = upcoming;
+    song = compileSong(data);
+    upcoming = null;
+    mix();
+  }
+
   function schedule() {
     const { ctx } = audio;
     if (ctx.state !== 'running') return;
     // Nach einer langen Pause nicht nachholen, sondern ab jetzt weiterspielen
     if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.05;
     while (nextTime < ctx.currentTime + LOOKAHEAD) {
+      if (upcoming && step % STEPS_PER_BAR === 0) swap();
       for (const [name, steps] of Object.entries(song.tracks)) {
         for (const event of steps[step]) nodes.instruments.play(name, event, nextTime, song.stepTime);
       }
@@ -102,22 +111,13 @@ export function createMusic(songData) {
       audible = {};
     },
 
-    /** Wechselt das Stück und beginnt es von vorn. */
+    /** Wechselt das Stück zum nächsten Taktanfang. Es läuft an derselben Stelle weiter statt von vorn. */
     setSong(next) {
-      if (next === data) return;
-      data = next;
-      song = compileSong(next);
-      step = 0;
-      if (audio.ctx) nextTime = audio.ctx.currentTime + 0.2;
-      mix();
+      upcoming = next === data ? null : next;
+      if (upcoming && !timer) swap();
     },
 
-    setCombo(next) {
-      combo = next;
-      mix();
-    },
-
-    /** 'menu': nur gedämpfter Bass, 'game': Spuren nach Combo. */
+    /** 'menu': nur gedämpfter Bass, 'game': das ganze Stück. */
     setMode(next) {
       if (mode === next) return;
       mode = next;
@@ -134,12 +134,12 @@ export function createMusic(songData) {
     duck() {
       if (!nodes) return;
       const now = hold(nodes.duck.gain);
-      nodes.duck.gain.linearRampToValueAtTime(0.2, now + 0.1);
-      nodes.duck.gain.setValueAtTime(0.2, now + DUCK_TIME);
+      nodes.duck.gain.linearRampToValueAtTime(DUCK * TONE[mode].gain, now + 0.1);
+      nodes.duck.gain.setValueAtTime(DUCK * TONE[mode].gain, now + DUCK_TIME);
       nodes.duck.gain.linearRampToValueAtTime(TONE[mode].gain, now + DUCK_TIME + 0.8);
     },
 
-    /** Für die Hörseite: Spuren von Hand schalten, null = wieder nach Combo. */
+    /** Für die Hörseite: Spuren von Hand schalten, null = wieder wie im Spiel. */
     setManual(tracks) {
       manual = tracks;
       mix();

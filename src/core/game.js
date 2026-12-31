@@ -139,6 +139,10 @@ export function pressInfo({ config: { pressEvery }, placed }) {
   if (!pressEvery) return null;
   return { rows: Math.floor(placed / pressEvery), left: pressEvery - (placed % pressEvery) };
 }
+
+/** Stromausfall: Steine bis zum nächsten im Dunkeln, 1 = der aktuelle. null ohne Stromausfall. */
+export const darkInfo = ({ config: { darkEvery }, placed }) => (darkEvery ? { left: darkEvery - (placed % darkEvery) } : null);
+
 const ceiling = (state) => pressInfo(state)?.rows ?? 0;
 
 /** Wie oft man in dieser Runde noch halten darf, null = beliebig. */
@@ -205,7 +209,7 @@ function spawnNext(before, events) {
 }
 
 function hold(state) {
-  if (state.holdUsed || holdsLeft(state) === 0) return rejected(state, 'held');
+  if (state.holdUsed || holdsLeft(state) === 0 || state.active.piece.rusty) return rejected(state, 'held');
   const taken = state.held ? { piece: state.held, state } : takeNext(state);
   const piece = blown(taken.piece, state);
   const active = spawnPosition(piece, state);

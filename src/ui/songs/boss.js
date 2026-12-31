@@ -33,7 +33,7 @@ const LINE = ['Am', 'Am', 'F', 'E', 'Am', 'G', 'Dm', 'E', 'Dm', 'Am', 'F', 'G', 
 export default {
   bpm: 126,
   bars: 16,
-  layers: { bass: 0, drums: 0, arp: 1, melody: 3 },
+  form: { arp: '.#######', melody: '..#.##.#' },
   tracks: {
     bass: LINE.map((name) => BASS[name]),
     drums: [

@@ -10,14 +10,15 @@ export const BOSSES = {
   wall: ({ cols, visibleRows, level }, seed) => ({
     cols: cols - at(level, 1, 2, 2), visibleRows: visibleRows - at(level, 0, 0, 2), wall: seed % 2 ? 'left' : 'right', wallCols: at(level, 1, 2, 2),
   }),
-  blackout: ({ level }) => ({ preview: at(level, 2, 1, 0) }),
+  // darkEvery: bei jedem so vielten Stein sieht man nur, wo er landet
+  blackout: ({ level }) => ({ preview: at(level, 2, 1, 0), darkEvery: at(level, 6, 5, 4) }),
   // tollRows: Zeilen (0 = oben), deren Blöcke keine Punkte geben
   toll: ({ hiddenRows, visibleRows, level }) => ({ tollRows: at(level, [2], [2, 4], [2, 4, 6]).map((n) => hiddenRows + visibleRows - n) }),
   // scrapRows: Reihen mit Schrott, die zu Beginn schon liegen, scrapGaps: wenigste und meiste Lücken je Reihe
   scrap: ({ level }) => ({ scrapRows: at(level, 2, 3, 5), scrapGaps: [1, 3] }),
   // holds: so oft darf man in der Runde halten (null = beliebig)
   warden: ({ level }) => ({ holds: at(level, 6, 3, 0) }),
-  // rustEvery: jeder so vielte Stein lässt sich nicht drehen
+  // rustEvery: jeder so vielte Stein lässt sich weder drehen noch halten
   rust: ({ level }) => ({ rustEvery: at(level, 5, 4, 3) }),
   // pressEvery: nach so vielen Steinen sinkt die Decke um eine Reihe
   press: ({ level }) => ({ pressEvery: at(level, 8, 6, 4) }),

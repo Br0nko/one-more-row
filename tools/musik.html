@@ -42,7 +42,7 @@
       <h2>Klänge zur Musik</h2>
       <div class="row" id="sounds"></div>
     </section>
-    <p>Die Lautstärke stellst du in den Optionen des Spiels ein. Neue Spuren steigen zum nächsten Schlag ein, andere klingen bis zum Taktende aus.</p>
+    <p>Die Lautstärke stellst du in den Optionen des Spiels ein. Arpeggio und Melodie setzen im Stück von selbst ein und aus, siehe form in den Stücken.</p>
   </main>
   <script type="module">
     import { unlock } from '../src/ui/audio.js';
@@ -56,15 +56,12 @@
     const music = createMusic(arcade);
     const NAMES = { bass: 'Bass', drums: 'Schlagzeug', arp: 'Arpeggio', melody: 'Melodie' };
     const SCENES = {
-      'Menü': { mode: 'menu', combo: 0 },
-      'Combo 0': { mode: 'game', combo: 0 },
-      'Combo 1': { mode: 'game', combo: 1 },
-      'Combo 2': { mode: 'game', combo: 2 },
-      'Combo 3': { mode: 'game', combo: 3 },
+      'Menü': 'menu',
+      'Im Run': 'game',
     };
     const SONGS = { 'Automat': arcade, 'Boss': boss };
     let song = 'Automat';
-    let scene = 'Combo 0';
+    let scene = 'Im Run';
     let tracks = {};
 
     function button(parent, label, onClick) {
@@ -78,11 +75,9 @@
 
     function pickScene(name) {
       scene = name;
-      const { mode, combo } = SCENES[name];
-      tracks = audibleTracks(arcade.layers, SCENES[name]);
+      tracks = audibleTracks(arcade.tracks, SCENES[name]);
       music.setManual(null);
-      music.setMode(mode);
-      music.setCombo(combo);
+      music.setMode(SCENES[name]);
     }
 
     const songButtons = Object.keys(SONGS).map((name) => button('songs', name, () => {
@@ -127,7 +122,7 @@
       else music.start();
       update();
     });
-    setInterval(() => bars.forEach((el, i) => el.classList.toggle('now', music.playing && i === music.bar)), 100);
+    setInterval(() => bars.forEach((el, i) => el.classList.toggle('now', music.playing && i === music.bar % arcade.bars)), 100);
     pickScene(scene);
     update();
   </script>

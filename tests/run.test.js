@@ -329,7 +329,14 @@ test('Voller Run: 8 Etappen, jeder der acht Bosse einmal, Kurzschluss ab Etappe 
     rounds += 1;
     if (run.phase === 'reward') run = leaveShop(run.loot ? takeLoot(run, 'stone') : openShop(run));
   }
-  assert.equal(rounds, 24);
+  assert.equal(rounds, 32); // drei Runden und ein Boss je Etappe
+});
+
+test('Voller Run von vor Version 13: Wer beim Boss war, bleibt bei ihm', () => {
+  const at = (mode, round) => upgrade({ ...createRun({ seed: 1, mode }), version: 12, stage: 1, round });
+  assert.deepEqual([0, 1, 2].map((round) => at('full', round).round), [0, 1, 3]);
+  assert.deepEqual([0, 1, 2].map((round) => at('short', round).round), [0, 1, 2]);
+  assert.ok(roundInfo(at('full', 2)).boss && roundInfo(at('short', 2)).boss);
 });
 
 test('Ziele steigen immer, Nachtschicht verlangt 25 % mehr', () => {

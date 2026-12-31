@@ -1,7 +1,7 @@
 // Messbot für die Balance. Aufruf:
 //   node tools/bot.mjs runs [Anzahl] [erster Startwert]    ganze Runs je Spielstil
 //   node tools/bot.mjs start  …   dasselbe mit dem Angebot eines neuen Spielers, ohne Freischaltungen
-//   node tools/bot.mjs full   …   Voller Run mit acht Etappen, 20 brauchen etwa eine Minute
+//   node tools/bot.mjs full   …   Voller Run mit acht Etappen, 5 brauchen etwa eine Minute
 //   node tools/bot.mjs endless …   kurze Runs, nach einem Sieg endlos weiter, bis er verliert
 //   node tools/bot.mjs loot   …   kurze Runs, in denen der Bot immer dieselbe Beute nimmt; 10 brauchen etwa eine Minute
 //   node tools/bot.mjs gift   …   kurze Runs mit einem Modul als Startgeschenk, zeigt den Wert der Shop-Module; 20 brauchen etwa eine Minute

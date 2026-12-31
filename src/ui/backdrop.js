@@ -44,15 +44,12 @@ function wall(time, { width, top, side, lift = 0 }) {
   return { ghost: { x, y }, marks };
 }
 
-/** Lässt die Lampe über dem Feld ausgehen. Im Dunkeln bleiben nur seine Augen. */
-function blackout(time, { width, height, top, flash, lift = 0 }) {
-  const at = time % 7000;
+/** Lampe über dem Feld: Vor dem Stein im Dunkeln flackert sie, dann geht sie aus und nur seine Augen bleiben. */
+function blackout(time, { width, height, top, flash, left, lift = 0 }) {
+  const at = time % 1600;
   let light = 1;
-  if (at >= 3200 && at < 6000) light = 0;
-  if (flash && at >= 3200 && at < 4400) light = at < 3600 ? 0.3 : at < 4000 ? 0.8 : 0;
-  // ohne Blitze wird es nur langsam dunkel
-  if (!flash && at >= 3200 && at < 4400) light = 1 - (at - 3200) / 1200;
-  if (at >= 6000) light = (at - 6000) / 1000;
+  if (left === 1) light = 0;
+  else if (left === 2) light = !flash ? 0.6 : at < 240 ? 0.3 : at < 480 ? 0.8 : at < 640 ? 0.4 : 1; // ohne Blitze nur schwächer
   const middle = width / 2;
   const marks = [];
   const rows = Math.ceil((height - top) / 16);

@@ -34,28 +34,33 @@ function parseDrums(bar) {
   return { events, steps: bar.length };
 }
 
-/** Übersetzt ein Stück in Ereignisse je Spur und Schritt: tracks[name][step] = [...] */
+const PART = 4; // Takte je Zeichen in `form`
+
+/** Übersetzt ein Stück in Ereignisse je Spur und Schritt: tracks[name][step] = [...]. `form` legt fest, wann eine Spur spielt. */
 export function compileSong(song) {
-  const steps = song.bars * STEPS_PER_BAR;
+  const forms = Object.values(song.form);
+  const bars = forms[0].length * PART;
+  if (bars % song.bars || forms.some((form) => form.length !== forms[0].length)) throw new Error('form passt nicht zu den Takten');
+  const steps = bars * STEPS_PER_BAR;
   const tracks = {};
-  for (const [name, bars] of Object.entries(song.tracks)) {
-    if (bars.length !== song.bars) throw new Error(`${name}: ${bars.length} statt ${song.bars} Takte`);
+  for (const [name, written] of Object.entries(song.tracks)) {
+    if (written.length !== song.bars) throw new Error(`${name}: ${written.length} statt ${song.bars} Takte`);
     tracks[name] = Array.from({ length: steps }, () => []);
-    bars.forEach((bar, index) => {
+    written.forEach((bar, index) => {
       const parsed = name === 'drums' ? parseDrums(bar) : parseNotes(bar);
       if (parsed.steps !== STEPS_PER_BAR) throw new Error(`${name}, Takt ${index + 1}: ${parsed.steps} Schritte`);
-      for (const event of parsed.events) tracks[name][index * STEPS_PER_BAR + event.step].push(event);
+      for (let at = index; at < bars; at += song.bars) {
+        if (song.form[name]?.[Math.floor(at / PART)] === '.') continue;
+        for (const event of parsed.events) tracks[name][at * STEPS_PER_BAR + event.step].push(event);
+      }
     });
   }
-  return { steps, stepTime: 60 / song.bpm / STEPS_PER_BEAT, layers: song.layers, tracks };
+  return { steps, stepTime: 60 / song.bpm / STEPS_PER_BEAT, tracks };
 }
 
 /** Welche Spuren sollen klingen? Im Menü nur der Bass. */
-export function audibleTracks(layers, { mode, combo }) {
-  return Object.fromEntries(Object.entries(layers).map(([name, from]) => [
-    name, mode === 'menu' ? name === 'bass' : combo >= from,
-  ]));
-}
+export const audibleTracks = (tracks, mode) =>
+  Object.fromEntries(Object.keys(tracks).map((name) => [name, mode !== 'menu' || name === 'bass']));
 
 /** Schritte bis zum nächsten Vielfachen von `grid`; 0, wenn `step` genau darauf liegt. */
 export const stepsUntil = (step, grid) => (grid - (step % grid)) % grid;

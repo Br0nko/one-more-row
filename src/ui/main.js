@@ -51,7 +51,7 @@ const query = new URLSearchParams(location.search);
 let run = loadRun(); // laufender Run, null in Runden aus dem Testmenü
 let state = run?.current ?? null; // Runde, die gerade auf dem Feld liegt
 const music = createMusic(arcade);
-const director = createDirector({ renderer, music });
+const director = createDirector({ renderer });
 const SCREENS = ['start', 'newrun', 'statistics', 'howto', 'options', 'collection', 'lab', 'map', 'reward', 'shop', 'end']; // dazu 'game' ohne Karte davor
 const PHASE_SCREEN = { map: 'map', round: 'game', reward: 'reward', shop: 'shop', won: 'end', lost: 'end' };
 let screen = 'start';
@@ -116,7 +116,8 @@ function show(next) {
   closeStock();
   stopHowto();
   music.setSong((run ? roundInfo(run).boss : state?.boss) ? boss : arcade);
-  music.setMode(['game', 'reward', 'end'].includes(next) ? 'game' : 'menu');
+  // Im Run läuft die Musik ohne Unterbrechung weiter, auch in Karte und Shop
+  music.setMode(['game', 'map', 'reward', 'shop', 'end'].includes(next) ? 'game' : 'menu');
   if (run) document.documentElement.dataset.stage = run.stage % 8; // so viele Rahmenfarben gibt es
   else delete document.documentElement.dataset.stage;
   for (const id of SCREENS) $(id).hidden = id !== next;
@@ -250,7 +251,7 @@ function playEvent({ type, command: tried }, fresh) {
   const now = performance.now();
   const again = ['moved', 'lowered'].includes(tried) && (!fresh || now - lastReject < REJECT_PAUSE);
   lastReject = now;
-  if (tried === 'rotated' && state.active?.piece.rusty) sound.rust();
+  if (['rotated', 'held'].includes(tried) && state.active?.piece.rusty) sound.rust();
   else if (!again) sound.reject();
 }
 

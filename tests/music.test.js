@@ -7,7 +7,7 @@ import arcade from '../src/ui/songs/arcade.js';
 import boss from '../src/ui/songs/boss.js';
 
 const A_MINOR = new Set([9, 11, 0, 2, 4, 5, 7]);
-const on = (state) => Object.entries(audibleTracks(arcade.layers, state)).filter(([, v]) => v).map(([k]) => k);
+const on = (mode) => Object.entries(audibleTracks(arcade.tracks, mode)).filter(([, v]) => v).map(([k]) => k);
 
 test('Notennamen und Frequenzen', () => {
   assert.equal(noteToMidi('A4'), 69);
@@ -16,19 +16,22 @@ test('Notennamen und Frequenzen', () => {
   assert.throws(() => noteToMidi('H4'));
 });
 
-test('Beide Stücke haben vier gleich lange Spuren und dieselben Einsätze', () => {
-  for (const [data, seconds] of [[arcade, 34.3], [boss, 30.5]]) {
+test('Beide Stücke haben vier gleich lange Spuren und denselben Aufbau über zwei Durchgänge', () => {
+  for (const [data, seconds] of [[arcade, 68.6], [boss, 61]]) {
     const song = compileSong(data); // wirft bei falscher Takt- oder Schrittzahl
     assert.deepEqual(Object.keys(song.tracks).sort(), ['arp', 'bass', 'drums', 'melody']);
-    for (const steps of Object.values(song.tracks)) assert.equal(steps.length, 256);
+    for (const steps of Object.values(song.tracks)) assert.equal(steps.length, 512);
     assert.ok(Math.abs(song.steps * song.stepTime - seconds) < 0.1);
-    assert.deepEqual(data.layers, arcade.layers);
+    assert.deepEqual(data.form, arcade.form);
+    // Bass und Schlagzeug immer, das Arpeggio ab Takt 5, die Melodie in jedem zweiten Teil etwa
+    const playing = (name) => Array.from({ length: 8 }, (_, i) => (song.tracks[name].slice(i * 64, (i + 1) * 64).flat().length > 0 ? '#' : '.')).join('');
+    assert.deepEqual(['bass', 'drums', 'arp', 'melody'].map(playing), ['########', '########', '.#######', '..#.##.#']);
   }
 });
 
 test('Falsch lange Takte fallen auf', () => {
-  assert.throws(() => compileSong({ ...arcade, bars: 1, tracks: { bass: ['A2:15'] } }), /15 Schritte/);
-  assert.throws(() => compileSong({ ...arcade, bars: 2, tracks: { bass: ['A2:16'] } }), /Takte/);
+  assert.throws(() => compileSong({ ...arcade, bars: 1, form: { bass: '#' }, tracks: { bass: ['A2:15'] } }), /15 Schritte/);
+  assert.throws(() => compileSong({ ...arcade, bars: 2, form: { bass: '#' }, tracks: { bass: ['A2:16'] } }), /Takte/);
 });
 
 test('Tonhöhen: a-Moll, Gis nur über E-Dur, je Spur im passenden Bereich', () => {
@@ -42,7 +45,7 @@ test('Tonhöhen: a-Moll, Gis nur über E-Dur, je Spur im passenden Bereich', () 
       song.tracks[name].forEach((events, step) => {
         for (const { midi } of events) {
           assert.ok(midi >= low && midi <= high, `${name} ${midi}`);
-          const isGSharp = midi % 12 === 8 && dominant.includes(Math.floor(step / STEPS_PER_BAR));
+          const isGSharp = midi % 12 === 8 && dominant.includes(Math.floor(step / STEPS_PER_BAR) % data.bars);
           assert.ok(A_MINOR.has(midi % 12) || isGSharp, `${name}, Schritt ${step}`);
         }
       });
@@ -50,13 +53,9 @@ test('Tonhöhen: a-Moll, Gis nur über E-Dur, je Spur im passenden Bereich', () 
   }
 });
 
-test('Spuren je Combo: Arpeggio ab 1, Melodie ab 3, im Menü nur Bass', () => {
-  assert.deepEqual(on({ mode: 'game', combo: 0 }), ['bass', 'drums']);
-  assert.deepEqual(on({ mode: 'game', combo: 1 }), ['bass', 'drums', 'arp']);
-  assert.deepEqual(on({ mode: 'game', combo: 2 }), ['bass', 'drums', 'arp']);
-  assert.deepEqual(on({ mode: 'game', combo: 3 }), ['bass', 'drums', 'arp', 'melody']);
-  assert.deepEqual(on({ mode: 'game', combo: 9 }), ['bass', 'drums', 'arp', 'melody']);
-  assert.deepEqual(on({ mode: 'menu', combo: 5 }), ['bass']);
+test('Im Run spielt das ganze Stück, im Menü nur der Bass', () => {
+  assert.deepEqual(on('game'), ['bass', 'drums', 'arp', 'melody']);
+  assert.deepEqual(on('menu'), ['bass']);
 });
 
 test('Einsätze liegen auf Schlag und Taktende', () => {

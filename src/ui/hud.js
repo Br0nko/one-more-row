@@ -20,7 +20,7 @@ export function drawHud(state, { score, combo }) {
   $('progress').style.width = `${Math.min(100, (score / config.target) * 100)}%`;
   const holds = holdsLeft(state);
   $('hold-left').textContent = holds ?? '';
-  $('hold').classList.toggle('used', state.holdUsed || holds === 0);
+  $('hold').classList.toggle('used', state.holdUsed || holds === 0 || Boolean(state.active?.piece.rusty));
 }
 
 /** run fehlt bei Runden aus dem Testmenü. */

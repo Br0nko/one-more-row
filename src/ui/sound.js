@@ -77,6 +77,8 @@ export const sound = {
     tone(note(-5), 0.22, { type: 'sawtooth', gain: 0.18, to: note(-24) });
     noise(0.12, { gain: 0.2, cutoff: 5000 });
   },
+  /** Das Licht geht aus. */
+  dark: () => tone(note(0), 0.4, { type: 'triangle', gain: 0.3, to: note(-31) }),
   /** Die Decke sinkt um eine Reihe. */
   press: () => {
     tone(note(-24), 0.3, { type: 'sawtooth', gain: 0.24, to: note(-29) });

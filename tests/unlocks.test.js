@@ -79,7 +79,7 @@ test('Die Rarität einer Spielweise gibt es für einen Boss mit zwei ihrer Modul
 });
 
 test('Die Nachtschicht gibt es erst nach einem gewonnenen Vollen Run', () => {
-  const full = (stage) => startRound({ ...createRun({ seed: 1, mode: 'full' }), stage, round: 2 });
+  const full = (stage) => startRound({ ...createRun({ seed: 1, mode: 'full' }), stage, round: 3 });
   assert.deepEqual(newlyDone(['stage2'], win(full(7), 8)), ['firstWin', 'fullWin']);
   assert.deepEqual(newlyDone(['stage2'], win(full(2), 8)), []);
   assert.deepEqual([taskFor('modes', 'full'), taskFor('modes', 'night')], ['firstWin', 'fullWin']);

@@ -29,9 +29,12 @@ function dropContrast(run) {
 }
 
 /** Seit Version 11 merkt sich die Runde mehr: Atempause, Treibsand, Wüstenwind und Prägestempel. */
-const addRules = (run) => ({
-  ...run, version: RUN_VERSION, endless: false, current: run.current && { rested: 0, drift: 0, wind: false, minted: 0, ...run.current },
+const addRules = (run) => addRound({
+  ...run, endless: false, current: run.current && { rested: 0, drift: 0, wind: false, minted: 0, ...run.current },
 });
+
+/** Seit Version 13 hat der Volle Run drei Runden vor dem Boss. Wer beim Boss war, bleibt bei ihm. */
+const addRound = (run) => ({ ...run, version: RUN_VERSION, round: run.mode === 'full' && run.round === 2 ? 3 : run.round });
 
 const OLD_LEVEL = { wall: 1, blackout: 2, fuse: 2 };
 function addLevels(current) {
@@ -48,9 +51,11 @@ function addLevels(current) {
  * bis Version 4 bestand der Shop nicht aus vier Karten. Version 5 hatte einen Lieferanten für alles und keine Helfer ohne Platz.
  * Bis Version 6 gab es Balkenwerk, Treppenhaus, Kleinteile, Prisma und Tinte; dafür kommt etwas Ähnliches.
  * Ein offener Shop bekommt ein neues Angebot. Bis Version 7 hatten Bosse keine Stufen: Eine laufende Runde behält ihre Werte.
- * Bis Version 8 gab es die Spielweise Eindrehen, bis Version 9 die Fähigkeit Kontrast, bis Version 10 weniger Module, bis Version 11 kein Endlos. */
+ * Bis Version 8 gab es die Spielweise Eindrehen, bis Version 9 die Fähigkeit Kontrast, bis Version 10 weniger Module, bis Version 11 kein Endlos,
+ * bis Version 12 im Vollen Run nur zwei Runden vor dem Boss. */
 export function upgrade(run) {
-  if (run?.version === 11) return { ...run, version: RUN_VERSION, endless: false };
+  if (run?.version === 12) return addRound(run);
+  if (run?.version === 11) return addRound({ ...run, endless: false });
   if (run?.version === 10) return addRules(run);
   if (run?.version === 9) return dropContrast(run);
   if (run?.version === 8) return addPatience(run);

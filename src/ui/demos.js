@@ -1,5 +1,5 @@
 import { createBoard } from '../core/board.js';
-import { createRound, curseDebt, dispatch, isResting, stonesLeft } from '../core/game.js';
+import { createRound, curseDebt, darkInfo, dispatch, isResting, stonesLeft } from '../core/game.js';
 import { createPiece } from '../core/pieces.js';
 import { interestOf, stoneCoins } from '../core/run.js';
 
@@ -204,7 +204,7 @@ export const SCENES = {
     script: ['right', 'right', 'drop', 'right', 'right', 'drop'],
   }],
   blackout: [{
-    boss: 'blackout', config: { level: 2 }, rows: [REST, '##......', '##......'], pieces: [{ shape: 'square' }, { shape: 'square' }, { shape: 'square' }, { shape: 'bar' }],
+    boss: 'blackout', config: { level: 2 }, placed: 3, rows: [REST, '##......', '##......'], pieces: [{ shape: 'square' }, { shape: 'square' }, { shape: 'square' }, { shape: 'bar' }],
     script: ['left', 'drop', 'right', 'drop', 'right', 'right', 'right', 'drop'],
   }],
   toll: [{
@@ -223,7 +223,7 @@ export const SCENES = {
   }],
   rust: [{
     boss: 'rust', config: { level: 3 }, rows: [REST, '####....'], pieces: [{ shape: 'square' }, { shape: 'bar', rusty: true }, { shape: 'square' }, { shape: 'fork' }],
-    script: ['left', 'left', 'left', 'drop', 'stuck', 'right', 'right', 'drop'],
+    script: ['left', 'left', 'left', 'drop', 'stuck', 'stuckHold', 'right', 'right', 'drop'],
   }],
   press: [{
     boss: 'press', config: { level: 3 }, placed: 2, rows: ['###..###'], pieces: [{ shape: 'bar' }, { shape: 'square' }, { shape: 'bar' }],
@@ -239,9 +239,10 @@ export const SCENES = {
   ],
 };
 
+const STUCK = { stuck: 'rotateCw', stuckHold: 'hold' }; // Versuche, die nicht gehen
 const VISIBLE = 6; // dazu kommen die 2 Startreihen
 const TIMES = {
-  start: 900, stuck: 900, bossEnd: 2200, left: 320, right: 320, rotateCw: 450, rotateCcw: 450, sink: 130, hold: 900, landed: 350, effect: 600, count: 900, step: 1100, result: 1600, end: 600,
+  start: 900, dark: 1400, stuck: 900, bossEnd: 2200, left: 320, right: 320, rotateCw: 450, rotateCcw: 450, sink: 130, hold: 900, landed: 350, effect: 600, count: 900, step: 1100, result: 1600, end: 600,
 };
 
 /** Rundenzustand einer Szene. config: weitere Rundenwerte, dazu score und placed */
@@ -284,9 +285,10 @@ export function sceneFrames(scene) {
       frames.at(-1).ms = TIMES.rotateCw;
       return;
     }
-    if (command === 'stuck') {
-      if (dispatch(state, 'rotateCw').events[0].type !== 'rejected') throw new Error('Der Stein sollte sich nicht drehen');
-      frames.push({ state, ms: TIMES.stuck, command: 'rotateCw', stuck: true });
+    const stuck = STUCK[command];
+    if (stuck) {
+      if (dispatch(state, stuck).events[0].type !== 'rejected') throw new Error(`Das sollte nicht gehen: ${stuck}`);
+      frames.push({ state, ms: TIMES.stuck, command: stuck, stuck: true });
       return;
     }
     const before = state;
@@ -306,7 +308,7 @@ export function sceneFrames(scene) {
           state: shown, lit: event.rows, ms: n ? TIMES.step : TIMES.count,
           tally: { points: step.points, multi: step.multi, step: n ? step : null },
         }));
-        shown = { ...shown, board: event.board, score: shown.score + event.result };
+        shown = { ...shown, board: event.board, score: shown.score + event.result, combo: event.combo };
         frames.push({ state: shown, ms: TIMES.result, tally: { points: event.points, multi: event.multi, result: event.result, coins: event.coins, stones: event.stones, gainers: event.gainers } });
       }
     }
@@ -319,7 +321,7 @@ export function sceneFrames(scene) {
       frames.push({ state, ms: TIMES.bossEnd, debt: curseDebt(state).coins });
     } else if (state.status === 'won' && interestOf({ modules: state.modules, coins: state.purse })) {
       frames.push({ state, ms: TIMES.bossEnd, interest: interestOf({ modules: state.modules, coins: state.purse }) });
-    } else if (i < scene.script.length - 1) frames.push({ state, ms: TIMES.start / 2 });
+    } else if (i < scene.script.length - 1) frames.push({ state, ms: darkInfo(state)?.left === 1 ? TIMES.dark : TIMES.start / 2 });
     else frames.push({ ...frames.at(-1), ms: scene.end ?? (scene.boss ? TIMES.bossEnd : TIMES.end) }); // dann ist der Boss frei zu sehen
   });
   return frames;

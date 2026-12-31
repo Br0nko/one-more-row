@@ -10,14 +10,16 @@ import { blockedReason, createLoot, createOffers, needsPiece, priceOf, PRICES } 
 // Alle Zufallswerte leiten sich aus seed, Etappe und Runde ab. Neu würfeln im Shop
 // ändert deshalb nicht die Steinfolge der nächsten Runde.
 
-export const RUN_VERSION = 12;
+export const RUN_VERSION = 13;
 
 /** Punkteziele je Etappe; die letzte Runde jeder Etappe ist ein Boss. */
 export const STAGES = [[500, 700, 800], [1000, 1200, 1500], [1800, 2200, 2700]];
 export const MODES = {
   short: STAGES,
+  // drei Runden vor jedem Boss
   full: [
-    ...STAGES, [2800, 2900, 3000], [3100, 3300, 3500], [3700, 3900, 4100], [4300, 4600, 4900], [5200, 5600, 6400],
+    [500, 600, 700, 800], [1000, 1100, 1300, 1500], [1800, 2100, 2400, 2700], [2800, 2900, 3000, 3100],
+    [3200, 3300, 3400, 3600], [3700, 3900, 4000, 4200], [4300, 4500, 4700, 4900], [5200, 5500, 5900, 6400],
   ],
 };
 export const NIGHT_FACTOR = 1.25; // höherer Schwierigkeitsgrad „Nachtschicht“

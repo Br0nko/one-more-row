@@ -1,9 +1,11 @@
 import { DEFAULTS } from '../core/config.js';
-import { fuseInfo, landingPreview, pressInfo } from '../core/game.js';
+import { darkInfo, fuseInfo, landingPreview, pressInfo } from '../core/game.js';
 import { shapeCells } from '../core/pieces.js';
 import { activeCells } from '../core/rotation.js';
 import { bossScene, GHOST } from './backdrop.js';
+import { heatScene } from './heat.js';
 import { PALETTE } from './palette.js';
+import { restart } from './tally.js';
 import { drawBackGhost, drawBlock, drawDefeat, drawGhost, drawSymbol } from './sprites.js';
 
 const BLOCK = 16;
@@ -58,6 +60,11 @@ export function drawPiece(canvas, piece, cssCell) {
 /** Stand der Presse; während der Auswertung zeigt state.press noch den von vor dem Ablegen. */
 export const pressOf = (state) => state.press ?? pressInfo(state) ?? { rows: 0, left: 0 };
 
+/** Stand des Stromausfalls, ebenso. */
+const darkOf = (state) => state.dark ?? darkInfo(state);
+/** Im Dunkeln sieht man nur, wo der Stein landet. Sobald er liegt, ist wieder Licht. */
+export const isDark = (state) => state.active !== null && darkOf(state)?.left === 1;
+
 /** Gesunkene Decke, gehört hinter die Steine: Was schon so hoch liegt, bleibt zu sehen. */
 export function drawCeiling(ctx, state, width) {
   for (let y = 0; y < pressOf(state).rows * BLOCK; y += BLOCK) {
@@ -69,14 +76,16 @@ export function drawCeiling(ctx, state, width) {
   }
 }
 
-/** Kante der Decke mit einem Licht je Stein bis zur nächsten Reihe, vor den Steinen. */
-export function drawPress(ctx, state, width) {
-  if (!state.config.pressEvery) return;
-  const { rows, left } = pressOf(state);
+/** Presse und Stromausfall: ein Licht je Stein bis zur nächsten Störung, vor den Steinen. */
+export function drawCountdown(ctx, state, width) {
+  const every = state.config.pressEvery || state.config.darkEvery;
+  if (!every) return;
+  const { rows } = pressOf(state);
+  const { left } = darkOf(state) ?? pressOf(state);
   const edge = rows * BLOCK;
   ctx.fillStyle = PALETTE.black;
   ctx.fillRect(0, edge, width, 5);
-  for (let i = 0; i < state.config.pressEvery; i++) {
+  for (let i = 0; i < every; i++) {
     ctx.fillStyle = PALETTE[i >= left ? 'haze' : left === 1 ? 'red' : 'yellow'];
     ctx.fillRect(3 + i * 8, edge + 1, 5, 3);
   }
@@ -85,19 +94,24 @@ export function drawPress(ctx, state, width) {
 /** Was die Szene eines Bosses vom Feld wissen muss. */
 const backdropView = (state, width, height, flash) => ({
   width, height, flash, top: (state.config.hiddenRows + pressOf(state).rows) * BLOCK, side: state.config.wall, tollRows: state.config.tollRows,
-  left: (state.press ?? pressInfo(state) ?? state.fuse ?? fuseInfo(state))?.left ?? null,
+  left: (darkOf(state) && state.active ? darkOf(state) : state.press ?? pressInfo(state) ?? state.fuse ?? fuseInfo(state))?.left ?? null,
 });
 
-/** Der Boss hinter den Steinen, siehe backdrop.js. */
-export function drawBoss(ctx, state, time, width, height, flash, lift = 0) {
-  const { ghost, marks } = bossScene(state.boss, time, { ...backdropView(state, width, height, flash), lift });
-  drawBackGhost(ctx, state.boss, ghost, GHOST.pixel);
+/** Einfache Rechtecke aus backdrop.js und heat.js. */
+export function drawMarks(ctx, marks) {
   for (const { x, y, w, h, color, alpha } of marks) {
     ctx.globalAlpha = alpha;
     ctx.fillStyle = PALETTE[color];
     ctx.fillRect(x, y, w, h);
   }
   ctx.globalAlpha = 1;
+}
+
+/** Der Boss hinter den Steinen, siehe backdrop.js. */
+export function drawBoss(ctx, state, time, width, height, flash, lift = 0) {
+  const { ghost, marks } = bossScene(state.boss, time, { ...backdropView(state, width, height, flash), lift });
+  drawBackGhost(ctx, state.boss, ghost, GHOST.pixel);
+  drawMarks(ctx, marks);
 }
 
 /** Gesperrte Spalten des Bosses „Mauer“, links oder rechts neben dem Feld. */
@@ -148,15 +162,17 @@ export function createRenderer({ field, cabinet, board, hold, next }) {
    * glow ({ cells, alpha } hebt Zellen hervor),
    * trail ({ lines, color, alpha }: Fallspur), slide (je Reihe, wie viele Reihen sie noch über dem Ziel ist),
    * dark (so viele Reihen von unten sind erloschen), beam (Lichtstreifen in dieser Reihe von unten),
+   * heat ({ level, time }: Combo-Flamme, siehe heat.js),
    * bossTime (Zeit für den Boss im Hintergrund, null = ohne),
    * defeat ({ from, age }: Boss seit age ms besiegt, from ist seine letzte bossTime).
    */
-  function paint(state, { lit, dust, flash, whiteHot, drop, glow, trail, slide, dark, beam, bossTime, defeat }) {
+  function paint(state, { lit, dust, flash, whiteHot, drop, glow, trail, slide, dark, beam, heat, bossTime, defeat }) {
     const { cols, tollRows } = state.config;
     const pressed = pressOf(state).rows;
     const hiddenRows = state.config.hiddenRows + pressed; // sinkt die Decke, sinken die Startreihen mit
     const width = cols * BLOCK;
     const height = state.board.length * BLOCK;
+    const unlit = isDark(state);
     ctx.setTransform(scale, 0, 0, scale, offset * scale, 0);
     ctx.fillStyle = PALETTE.black;
     ctx.fillRect(0, 0, width, height);
@@ -165,12 +181,14 @@ export function createRenderer({ field, cabinet, board, hold, next }) {
     for (const y of tollRows) ctx.fillRect(0, y * BLOCK, width, BLOCK);
     if (state.boss && bossTime !== null) drawBoss(ctx, state, bossTime, width, height, whiteHot);
     ctx.fillStyle = PALETTE.dusk;
-    for (let y = hiddenRows; y < state.board.length; y++) {
+    for (let y = hiddenRows; !unlit && y < state.board.length; y++) {
       for (let x = 0; x < cols; x++) ctx.fillRect(x * BLOCK + 7, y * BLOCK + 7, 2, 2);
     }
     ctx.fillStyle = PALETTE.night;
-    ctx.fillRect(0, 0, width, hiddenRows * BLOCK);
+    if (!unlit) ctx.fillRect(0, 0, width, hiddenRows * BLOCK);
     drawCeiling(ctx, state, width);
+    const { flames, embers } = heatScene(heat.time, heat.level, { width, height, top: hiddenRows * BLOCK });
+    drawMarks(ctx, embers);
 
     if (trail) {
       ctx.globalAlpha = trail.alpha;
@@ -183,7 +201,7 @@ export function createRenderer({ field, cabinet, board, hold, next }) {
     const doomed = new Set(ghost?.blasted.map(({ x, y }) => `${x},${y}`));
     state.board.forEach((row, y) => {
       row.forEach((block, x) => {
-        if (!block) return;
+        if (!block || unlit) return;
         // Startzone abgedunkelt; blass ist, was die Bombe gleich sprengt
         ctx.globalAlpha = doomed.has(`${x},${y}`) ? 0.25 : y < hiddenRows ? 0.45 : 1;
         const age = lit.get(`${x},${y}`);
@@ -225,10 +243,11 @@ export function createRenderer({ field, cabinet, board, hold, next }) {
       const { piece } = state.active;
       // Solange Reihen nachrutschen, läge der Schatten über ihnen
       if (!slide) for (const [x, y] of ghost.cells) drawGhost(ctx, x * BLOCK, y * BLOCK, ghost.piece);
-      for (const [x, y] of activeCells(state.active)) drawBlock(ctx, x * BLOCK, y * BLOCK, piece);
+      if (!unlit) for (const [x, y] of activeCells(state.active)) drawBlock(ctx, x * BLOCK, y * BLOCK, piece);
     }
 
-    drawPress(ctx, state, width);
+    drawMarks(ctx, flames);
+    drawCountdown(ctx, state, width);
 
     // besiegt: jetzt vor den Steinen, damit man es auch bei hohem Stapel sieht
     if (defeat) {
@@ -350,6 +369,12 @@ export function createRenderer({ field, cabinet, board, hold, next }) {
     /** Verschiebt das Feld samt Rahmen um ganze Blockpixel. */
     shake(distance) {
       cabinet.style.transform = distance ? `translateY(${(distance * scale) / dpr()}px)` : '';
+    },
+    /** Rahmen glüht mit der Combo; grown: gerade gewachsen. */
+    glow(level, grown = false) {
+      cabinet.dataset.heat = level;
+      cabinet.classList.remove('surge');
+      if (grown) restart(cabinet, 'surge');
     },
     /** Kantenlänge eines Blocks in CSS-Pixeln. */
     get cellSize() { return (scale * BLOCK) / dpr(); },

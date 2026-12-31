@@ -4,10 +4,11 @@ import { activeCells } from '../core/rotation.js';
 import { STEP } from './backdrop.js';
 import { SCENES, sceneFrames } from './demos.js';
 import { CARD_IDS, cardFrames, helperFrames } from './helper-demo.js';
+import { heatOf, heatScene } from './heat.js';
 import { t } from './i18n.js';
 import { keyLabel, KEY_NAMES } from './keymenu.js';
 import { PALETTE } from './palette.js';
-import { drawBoss, drawCeiling, drawPiece, drawPress, drawWalls, prepare, pressOf } from './renderer.js';
+import { drawBoss, drawCeiling, drawPiece, drawCountdown, drawMarks, drawWalls, isDark, prepare, pressOf } from './renderer.js';
 import { abilityTag, mark, stepLabel } from './rich.js';
 import { drawCardShop, drawHelper } from './run-view.js';
 import { settings } from './settings.js';
@@ -46,6 +47,7 @@ export function paintBoard(ctx, { state, lit = [] }, time) {
   const { cols, tollRows } = state.config;
   const hiddenRows = state.config.hiddenRows + pressOf(state).rows;
   const [width, height] = [cols * BLOCK, state.board.length * BLOCK];
+  const unlit = isDark(state);
   ctx.fillStyle = PALETTE.black;
   ctx.fillRect(0, 0, width, height);
   drawWalls(ctx, state.config, height);
@@ -53,14 +55,14 @@ export function paintBoard(ctx, { state, lit = [] }, time) {
   for (const y of tollRows) ctx.fillRect(0, y * BLOCK, width, BLOCK);
   if (state.boss) drawBoss(ctx, state, time, width, height, settings.flash, LIFT);
   ctx.fillStyle = PALETTE.night;
-  ctx.fillRect(0, 0, cols * BLOCK, hiddenRows * BLOCK);
+  if (!unlit) ctx.fillRect(0, 0, cols * BLOCK, hiddenRows * BLOCK);
   drawCeiling(ctx, state, cols * BLOCK);
   ctx.fillStyle = PALETTE.dusk;
-  for (let y = hiddenRows; y < state.board.length; y++) for (let x = 0; x < cols; x++) ctx.fillRect(x * BLOCK + 7, y * BLOCK + 7, 2, 2);
+  for (let y = hiddenRows; !unlit && y < state.board.length; y++) for (let x = 0; x < cols; x++) ctx.fillRect(x * BLOCK + 7, y * BLOCK + 7, 2, 2);
   const ghost = landingPreview(state);
   const doomed = new Set(ghost?.blasted.map(({ x, y }) => `${x},${y}`));
   state.board.forEach((row, y) => row.forEach((block, x) => {
-    if (!block) return;
+    if (!block || unlit) return;
     ctx.globalAlpha = doomed.has(`${x},${y}`) ? 0.25 : 1;
     drawBlock(ctx, x * BLOCK, y * BLOCK, block);
     ctx.globalAlpha = 1;
@@ -73,9 +75,10 @@ export function paintBoard(ctx, { state, lit = [] }, time) {
   for (const y of tollRows) for (const x of [0, width - 2]) ctx.fillRect(x, y * BLOCK + 1, 2, BLOCK - 3);
   if (ghost) {
     for (const [x, y] of ghost.cells) drawGhost(ctx, x * BLOCK, y * BLOCK, ghost.piece);
-    for (const [x, y] of activeCells(state.active)) drawBlock(ctx, x * BLOCK, y * BLOCK, state.active.piece);
+    if (!unlit) for (const [x, y] of activeCells(state.active)) drawBlock(ctx, x * BLOCK, y * BLOCK, state.active.piece);
   }
-  drawPress(ctx, state, width);
+  drawMarks(ctx, heatScene(null, heatOf(state.combo), { width, height, top: hiddenRows * BLOCK }).flames);
+  drawCountdown(ctx, state, width);
 }
 
 /** Rechnung und Hinweis unter dem Feld. */

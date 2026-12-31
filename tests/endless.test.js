@@ -40,15 +40,15 @@ test('Endlos: Bosse immer in Stufe 3, nie zweimal derselbe hintereinander, Ziele
       let last = MODES[mode].at(-1);
       let previous = run.bosses[run.stage - 1];
       for (let i = 0; i < 15; i++) {
-        const targets = [0, 1, 2].map((round) => roundInfo(run, round).target);
+        const targets = last.map((_, round) => roundInfo(run, round).target);
         targets.forEach((target, round) => assert.ok(target > last[round]));
         last = targets;
-        const { boss, level } = roundInfo(run, 2);
+        const { boss, level } = roundInfo(run, last.length - 1);
         assert.equal(level, 3);
         assert.ok(boss in BOSSES && boss !== previous);
         met.add(boss);
         previous = boss;
-        for (let round = 0; round < 3; round++) {
+        for (let round = 0; round < last.length; round++) {
           run = win(run);
           assert.equal(run.phase, 'reward');
           run = onward(run);

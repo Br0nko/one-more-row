@@ -140,6 +140,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .cabinet canvas, .next canvas, .hold canvas { display: block; flex: none; image-rendering: pixelated; }
 
+/* Combo: Der Rahmen glüht wie die Flamme am Feld, siehe ui/heat.js */
+.cabinet[data-heat="1"] { --heat: var(--c-pink); --reach: 24px; }
+.cabinet[data-heat="2"] { --heat: var(--c-orange); --reach: 32px; }
+.cabinet[data-heat="3"] { --heat: var(--c-yellow); --reach: 40px; }
+.cabinet[data-heat="4"] { --heat: var(--c-white); --reach: 52px; }
+.cabinet:is([data-heat="1"], [data-heat="2"], [data-heat="3"], [data-heat="4"]) { border-color: var(--heat); box-shadow: 0 0 var(--reach) color-mix(in srgb, var(--heat) 65%, transparent); }
+
 .tally {
   position: absolute;
   inset: 32% 0 auto;
@@ -165,6 +172,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tally.crash .sum { justify-content: center; }
 .tally.crash b { animation: crash-left var(--crash) ease-in both; }
 .tally.crash #tally-multi { animation-name: crash-right; }
+@keyframes surge { from { inset: -4px; opacity: .9; } to { inset: -28px; opacity: 0; } }
 @keyframes bump { from { transform: scale(var(--bump, 1.5)); } }
 @keyframes crash-left { 30% { transform: translateX(-14px); } to { transform: translateX(45%); } }
 @keyframes crash-right { 30% { transform: translateX(14px); } to { transform: translateX(-45%); } }
@@ -180,6 +188,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Fenster und Karten erscheinen kurz und in Stufen, wie am Automaten */
 @media (prefers-reduced-motion: no-preference) {
+  .cabinet.surge::after { content: ""; position: absolute; inset: -4px; border: 4px solid var(--heat); pointer-events: none; animation: surge .42s steps(7) both; }
   .screen > .card { animation: appear .12s steps(4) backwards; }
   .deal > *, #loot-cards > *, #reward-coins > * { animation: appear .16s steps(4) backwards; animation-delay: calc(var(--i) * 60ms + 60ms); }
   .offer.bought { animation: bought .3s steps(5); }
@@ -941,6 +950,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #map #map-menu { grid-area: 5 / 1; }
   #map #map-start { grid-area: 5 / 2; }
   .rounds { grid-template-columns: 1fr 1fr 1.6fr; }
+  /* Voller Run: drei Runden, Ziel unter dem Namen */
+  .rounds:has(li:nth-child(4)) { grid-template-columns: repeat(3, 1fr) 2.6fr; }
+  .rounds:has(li:nth-child(4)) li:not(.boss) { grid-template-columns: 1fr; align-content: center; }
 
   /* Ergebnis links, Einzelheiten oder Beute rechts */
   #reward .card, #end .card { max-width: 700px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 20px; align-items: center; }

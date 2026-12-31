@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bossLevel, BOSSES } from '../src/core/bosses.js';
-import { createRound, holdsLeft, landing, pressInfo } from '../src/core/game.js';
+import { createRound, darkInfo, holdsLeft, landing, pressInfo } from '../src/core/game.js';
+import { isDark } from '../src/ui/renderer.js';
 import { SHAPES, shapeCells, SPECIAL_SHAPES } from '../src/core/pieces.js';
 import { createRun, startRound } from '../src/core/run.js';
 import { activeCells } from '../src/core/rotation.js';
@@ -67,6 +68,22 @@ test('Stromausfall: 2, 1 oder kein Stein ist zu sehen', () => {
   }
 });
 
+test('Stromausfall: Bei jedem 6., 5. oder 4. Stein ist das Feld dunkel, bis er liegt', () => {
+  for (const [level, every] of [[1, 6], [2, 5], [3, 4]]) {
+    let { state } = createRound({ seed: 4, boss: 'blackout', level });
+    const dark = [];
+    for (let n = 1; n <= 2 * every && state.active; n++) {
+      if (isDark(state)) dark.push(n);
+      assert.equal(darkInfo(state).left === 1, isDark(state));
+      assert.equal(isDark(play(state, 'hold').state), isDark(state)); // Halten hilft nicht
+      assert.equal(isDark({ ...state, active: null }), false);
+      state = { ...play(state, 'drop').state, board: createRound({ seed: 4 }).state.board };
+    }
+    assert.deepEqual(dark, [every, 2 * every]);
+  }
+  assert.equal(isDark(createRound({ seed: 4 }).state), false);
+});
+
 test('Schrottplatz: Reihen mit zufälligen Lücken, nie direkt neben- oder übereinander, ohne Punkte, für den Multi zählen sie', () => {
   for (const [level, rows] of [[1, 2], [2, 3], [3, 5]]) {
     const counts = new Set();
@@ -108,15 +125,19 @@ test('Wärter: Halten ist begrenzt', () => {
   assert.equal(holdsLeft(createRound({ seed: 3 }).state), null);
 });
 
-test('Rost: Jeder 5., 4. oder 3. Stein ist nicht drehbar, auch nach dem Halten', () => {
+test('Rost: Jeder 5., 4. oder 3. Stein lässt sich weder drehen noch halten', () => {
   for (const [level, every] of [[1, 5], [2, 4], [3, 3]]) {
     const { state } = createRound({ seed: 3, boss: 'rust', level });
     assert.deepEqual([state.active.piece, ...state.queue].map((p) => !!p.rusty), [1, 2, 3, 4, 5, 6].map((n) => n % every === 0));
   }
   const { state } = createRound({ seed: 3, boss: 'rust', level: 3 });
-  const third = play({ ...state, active: { ...state.active, piece: state.queue[1] } }, 'rotateCw');
-  assert.equal(third.events[0].type, 'rejected');
-  assert.ok(play({ ...state, active: { ...state.active, piece: state.queue[1] } }, 'hold').state.held.rusty);
+  const rusty = { ...state, active: { ...state.active, piece: state.queue[1] } };
+  for (const held of [null, state.queue[0]]) {
+    for (const command of ['rotateCw', 'rotateCcw', 'hold']) assert.equal(play({ ...rusty, held }, command).events[0].type, 'rejected');
+  }
+  assert.equal(play(rusty, 'left').events[0].type, 'moved');
+  // ein anderer Stein darf gegen einen rostigen aus der Vorschau getauscht werden
+  assert.ok(play({ ...state, queue: [state.queue[1]] }, 'hold').state.active.piece.rusty);
 });
 
 test('Presse: Die Decke sinkt, der Stein startet tiefer und dreht sich nicht in sie hinein', () => {

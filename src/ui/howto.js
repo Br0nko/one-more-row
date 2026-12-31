@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 // Zahlen kommen aus den Regeln, damit die Texte immer stimmen
 const VALUES = {
   stones: DEFAULTS.stones, points: DEFAULTS.pointsPerBlock, spin: DEFAULTS.spinMulti, fullClear: DEFAULTS.fullClearMulti, slots: DEFAULTS.slots, preview: DEFAULTS.preview,
-  round: REWARDS.round, boss: REWARDS.boss, per: REWARDS.stonesPerCoin, short: MODES.short.length, full: MODES.full.length,
+  round: REWARDS.round, boss: REWARDS.boss, per: REWARDS.stonesPerCoin, short: MODES.short.length, full: MODES.full.length, shortRounds: MODES.short[0].length - 1, fullRounds: MODES.full[0].length - 1,
 };
 
 const PAGES = ['goal', 'controls', 'hold', 'score', 'combo', 'spin', 'fullClear', 'abilities', 'modules', 'run', 'shop', 'rarity'];

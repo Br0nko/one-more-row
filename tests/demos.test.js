@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { ABILITIES, isHelper, MODULES, slotsOf, slotted } from '../src/core/effects.js';
 import { BOSSES } from '../src/core/bosses.js';
 import { holdsLeft, pressInfo } from '../src/core/game.js';
+import { isDark } from '../src/ui/renderer.js';
 import { needsPiece, offerTier, OFFER_WEIGHTS, priceOf } from '../src/core/shop.js';
 import { RARITY } from '../src/core/pieces.js';
 import de from '../src/lang/de.js';
@@ -32,9 +33,10 @@ test('jeder Boss hat ein Beispiel, das seine Störung zeigt', () => {
   assert.deepEqual(results('fuse'), [240, 80]); // danach fehlt der Verstärker
   assert.deepEqual(results('scrap'), [10, 10]); // nur die eigenen Blöcke zahlen, die zweite Räumung mit Combo
   assert.deepEqual(sceneFrames(SCENES.warden[0]).slice(0, 2).map((f) => holdsLeft(f.state)), [1, 0]);
-  assert.ok(sceneFrames(SCENES.rust[0]).some((f) => f.stuck));
+  assert.deepEqual(sceneFrames(SCENES.rust[0]).filter((f) => f.stuck).map((f) => f.command), ['rotateCw', 'hold']);
   assert.deepEqual([...new Set(sceneFrames(SCENES.press[0]).map((f) => pressInfo(f.state).rows))], [0, 1]);
-  assert.equal(sceneFrames(SCENES.blackout[0])[0].state.config.preview, 1);
+  const dark = sceneFrames(SCENES.blackout[0]).map((f) => isDark(f.state));
+  assert.ok(dark.includes(true) && !dark[0] && !dark.at(-1)); // nur der mittlere Stein landet im Dunkeln
 });
 
 test('jede Fähigkeit hat ein Beispiel, das ihre Wirkung zeigt', () => {

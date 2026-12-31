@@ -120,7 +120,7 @@ function shopping(run, style, bought) {
     const each = (kind, act) => run.shop.offers.forEach((item, i) => item.kind === kind && act(item, i));
     for (const id of style.modules) each('module', (m, i) => m.id === id && buy(buyOffer(run, i), id));
     // Fehlt noch das wichtigste Modul, wird dafür gespart
-    const spare = () => run.coins - (style.modules.some((id) => run.modules.includes(id)) ? style.reserve ?? 0 : run.round === 2 ? 0 : 2);
+    const spare = () => run.coins - (style.modules.some((id) => run.modules.includes(id)) ? style.reserve ?? 0 : roundInfo(run).boss ? 0 : 2);
     each('module', (m, i) => ALWAYS_GOOD.includes(m.id) && spare() >= m.price && buy(buyOffer(run, i), m.id));
     each('module', (m, i) => (([...HELPERS, style.trader].includes(m.id) && run.stage === 0)
       || (MODULES[m.id].slots && slotted(run.modules).length >= slotsOf(run.modules) - 1))

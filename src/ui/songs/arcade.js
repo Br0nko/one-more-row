@@ -5,7 +5,7 @@
 const bass = (root, fifth, high) =>
   `${root}:3 ${root}:1 ${high}:2 ${root}:2 ${fifth}:2 ${root}:2 ${high}:2 ${fifth}:2`;
 
-// Achtel statt Sechzehntel: ruhiger, weil die Spur bei jeder Combo läuft
+// Achtel statt Sechzehntel: ruhiger, weil die Spur fast immer läuft
 const UP_DOWN = [0, 1, 2, 3, 2, 1, 2, 1];
 const LEAP = [0, 2, 1, 3, 0, 2, 3, 1];
 const arp = (chord, order) => order.map((i) => `${chord.split(' ')[i]}:2`).join(' ');
@@ -37,8 +37,8 @@ const FILL = 'k.h.s.h.s.s.ssss';
 export default {
   bpm: 112,
   bars: 16,
-  // ab welcher Combo eine Spur zu hören ist
-  layers: { bass: 0, drums: 0, arp: 1, melody: 3 },
+  // Aufbau über zwei Durchgänge: ein Zeichen je 4 Takte, '#' = Spur spielt, ohne Eintrag immer
+  form: { arp: '.#######', melody: '..#.##.#' },
   tracks: {
     bass: [
       BASS.Am, BASS.F, BASS.C, BASS.G,

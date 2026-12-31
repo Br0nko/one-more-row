@@ -2,7 +2,7 @@
 
 Rundenbasiertes Blockpuzzle für PC und Handy im Browser. **Spielen: https://br0nko.github.io/one-more-row/**
 
-Kurzer Run mit drei Etappen, Voller Run mit acht, nach dem Sieg auf Wunsch endlos weiter („Row After Row“), Shop, acht Bosse mit je drei Stufen, Freischaltungen und Sammlung. Der Feinschliff der Balance läuft noch.
+Kurzer Run mit drei Etappen zu je zwei Runden und Boss, Voller Run mit acht Etappen zu je drei Runden und Boss, nach dem Sieg auf Wunsch endlos weiter („Row After Row“), Shop, acht Bosse mit je drei Stufen, Freischaltungen und Sammlung. Der Feinschliff der Balance läuft noch.
 
 HTML, CSS und JavaScript als ES-Module, ohne Framework und ohne Build-Schritt. Node.js (ab Version 22) wird nur für den lokalen Server und die Tests gebraucht.
 

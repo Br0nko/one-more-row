@@ -15,7 +15,8 @@ export const DEFAULTS = Object.freeze({
   scrapRows: 0,
   scrapGaps: null, // [wenigste, meiste] Lücken je Reihe
   holds: null, // so oft darf man halten, null = beliebig
-  rustEvery: 0, // jeder so vielte Stein ist nicht drehbar
+  darkEvery: 0, // bei jedem so vielten Stein ist das Feld dunkel (Stromausfall)
+  rustEvery: 0, // jeder so vielte Stein lässt sich weder drehen noch halten
   pressEvery: 0, // nach so vielen Steinen sinkt die Decke
   fuseEvery: 0, // nach so vielen Steinen fällt das nächste Modul aus (Kurzschluss)
   slots: 5, // Plätze für Module, die werten

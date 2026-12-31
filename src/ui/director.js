@@ -1,5 +1,6 @@
-import { fuseInfo, pressInfo } from '../core/game.js';
+import { darkInfo, fuseInfo, pressInfo } from '../core/game.js';
 import { DEFEAT_HIT, DEFEAT_TIME, STEP } from './backdrop.js';
+import { heatAt, heatOf, HEAT_TIME } from './heat.js';
 import { drawHud } from './hud.js';
 import { t } from './i18n.js';
 import { drawModules, pulseModule } from './modules.js';
@@ -26,7 +27,7 @@ const GRAVITY = 0.0004; // Blockpixel pro ms²
  * sofort fest; der Regisseur zeigt nur den Weg dorthin und lässt sich jederzeit
  * mit skip() abkürzen.
  */
-export function createDirector({ renderer, music }) {
+export function createDirector({ renderer }) {
   let shown = null; // Zustand, der gerade gezeichnet wird
   let hud = null; // angezeigte Zahlen, können dem Zustand hinterherhinken
   let sequence = null; // { timeline, start, next, after, combo, steps, onDone }
@@ -43,10 +44,23 @@ export function createDirector({ renderer, music }) {
   let frame = 0;
   let last = 0;
   let defeat = null; // { start, burst }, sobald der Boss besiegt ist
-  let idle = 0; // Takt für den Boss im Hintergrund, solange sonst nichts läuft
+  let heat = { from: 0, to: 0, start: 0 }; // Combo-Flamme, siehe heat.js
+  let idle = 0; // Takt für Boss und Flamme, solange sonst nichts läuft
 
   /** Schmückende Bewegung nur, wenn sie erwünscht ist. */
   const lively = () => !CALM.matches && settings.speed !== 'off';
+
+  /** Lässt die Flamme zur Combo wachsen oder erlöschen. */
+  function burn(combo) {
+    const to = heatOf(combo);
+    if (to === heat.to) return;
+    const now = performance.now();
+    const grown = to > heat.to;
+    heat = { from: lively() ? heatAt(heat, now) : to, to, start: now };
+    renderer.glow(to, grown);
+    if (grown && lively()) addFlare(to, now);
+    request();
+  }
 
   const paint = (now) => {
     const ages = new Map([...lit].map(([key, at]) => [key, now - at]));
@@ -64,6 +78,7 @@ export function createDirector({ renderer, music }) {
       dark: ending?.status === 'lost' ? reach : 0,
       beam: ending?.status === 'won' && now - ending.start < END_TIME ? reach : null,
       lit: ages, dust, flash: alpha, whiteHot: settings.flash, drop, glow: shine,
+      heat: { level: heatAt(heat, now), time: lively() ? now : null },
       bossTime: settings.bosses && !defeat ? now : null,
       defeat: defeat && now - defeat.start < DEFEAT_TIME ? { from: defeat.start, age: Math.max(0, now - defeat.start) } : null,
     });
@@ -97,6 +112,21 @@ export function createDirector({ renderer, music }) {
     }
   }
 
+  /** Funken an beiden Rändern, wenn die Combo wächst. */
+  function addFlare(level, now) {
+    const { cols } = shown.config;
+    const height = shown.board.length * 16;
+    for (let i = 0; i < level * 5; i++) {
+      for (const side of [1, -1]) {
+        dust.push({
+          x: side > 0 ? 2 : cols * 16 - 2, y: height * (1 - (Math.random() * level) / 5),
+          vx: side * (0.03 + Math.random() * 0.09), vy: -0.05 - Math.random() * 0.1,
+          until: now + 320 + Math.random() * 260, color: ['pink', 'orange', 'yellow', 'white'][level - 1],
+        });
+      }
+    }
+  }
+
   function addSparks({ x, y, block }, now) {
     for (let i = 0; i < 3; i++) {
       dust.push({
@@ -110,6 +140,7 @@ export function createDirector({ renderer, music }) {
   /** Klang, wenn der Boss gerade zugeschlagen hat. */
   function changed(before, after) {
     if (fuseInfo(after)?.off !== (before.fuse ?? fuseInfo(before))?.off) sound.fuse();
+    if (after.active && darkInfo(after)?.left === 1) sound.dark();
     if (pressInfo(after)?.rows !== (before.press ?? pressInfo(before))?.rows) {
       sound.press();
       startShake(PRESS_SHAKE, performance.now());
@@ -142,7 +173,7 @@ export function createDirector({ renderer, music }) {
         if (entry.step.source === 'combo') {
           hud = { ...hud, combo: sequence.after.combo };
           drawHud(shown, hud);
-          music.setCombo(hud.combo);
+          burn(hud.combo);
         }
         if (entry.step.source === 'module') pulseModule(entry.step.id);
         showTally(
@@ -169,7 +200,7 @@ export function createDirector({ renderer, music }) {
         if (settings.flash && tier.flash > 0) flash = { alpha: tier.flash, start: now };
         count = { from: hud.score, to: sequence.after.score, start: now };
         hud = { ...hud, combo: sequence.after.combo };
-        music.setCombo(hud.combo);
+        burn(hud.combo);
         shown = { ...shown, charge: 0, blasts: 0, drift: 0, waited: sequence.after.waited };
         drawModules(shown);
         break;
@@ -234,7 +265,8 @@ export function createDirector({ renderer, music }) {
     }
     paint(now);
     const falls = defeat && now - defeat.start < DEFEAT_TIME;
-    if (sequence || count || dust.length || shake || flash || trail || slide || falls || (ending && now - ending.start < END_TIME)) request();
+    const flaring = now - heat.start < HEAT_TIME;
+    if (sequence || flaring || count || dust.length || shake || flash || trail || slide || falls || (ending && now - ending.start < END_TIME)) request();
   }
 
   function request() {
@@ -251,7 +283,7 @@ export function createDirector({ renderer, music }) {
     drawModules(state);
     drawStone(state);
     drawHud(state, hud);
-    music.setCombo(state.combo);
+    burn(state.combo);
     paint(performance.now());
   }
 
@@ -265,7 +297,8 @@ export function createDirector({ renderer, music }) {
       if (!visible) return;
       if (shown) paint(performance.now()); // falls die Option gerade geändert wurde
       idle = setInterval(() => {
-        if (shown?.boss && settings.bosses && !frame && !document.hidden) paint(performance.now());
+        const moving = (shown?.boss && settings.bosses) || (heat.to > 0 && lively());
+        if (moving && !frame && !document.hidden) paint(performance.now());
       }, STEP);
     },
 
@@ -289,7 +322,7 @@ export function createDirector({ renderer, music }) {
         onDone();
       } else {
         // Feld mit gelandetem Stein, Zahlen noch auf altem Stand
-        shown = { ...after, board: landed.board, active: null, charge: before.charge, blasts: before.blasts, drift: before.drift, waited: events.some((e) => e.type === 'cleared') ? before.waited : after.waited, fuse: fuseInfo(before), press: pressInfo(before) };
+        shown = { ...after, board: landed.board, active: null, charge: before.charge, blasts: before.blasts, drift: before.drift, waited: events.some((e) => e.type === 'cleared') ? before.waited : after.waited, fuse: fuseInfo(before), press: pressInfo(before), dark: darkInfo(before) };
         hud = { score: before.score, combo: before.combo };
         count = null;
         drawHud(shown, hud);
@@ -334,6 +367,8 @@ export function createDirector({ renderer, music }) {
       sequence = shake = flash = count = falling = glow = defeat = trail = slide = ending = null;
       lit = new Map();
       dust = [];
+      heat = { from: 0, to: 0, start: 0 };
+      renderer.glow(0);
       renderer.shake(0);
       hideTally();
     },

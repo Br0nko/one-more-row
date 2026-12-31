@@ -2,7 +2,7 @@ import { midiToFreq } from './sequencer.js';
 
 // Lautstärke der Spuren zueinander
 const LEVELS = { bass: 0.4, drums: 0.5, arp: 0.17, melody: 0.11 };
-// Tiefpass in Hz: Die Combo-Spuren sollen begleiten und nicht stechen
+// Tiefpass in Hz: Arpeggio und Melodie sollen begleiten und nicht stechen
 const SOFTEN = { arp: 1800, melody: 1300 };
 const SILENCE = 0.0001;
 
