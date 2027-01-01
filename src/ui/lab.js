@@ -6,7 +6,7 @@ import { createPiece, PIECE_COLORS, SHAPES } from '../core/pieces.js';
 import { PRESETS, presetSetup } from '../core/presets.js';
 import { bossName, t } from './i18n.js';
 import { logText, readLog } from './log.js';
-import { rich } from './rich.js';
+import { described } from './rich.js';
 import { drawPiece } from './renderer.js';
 import { createIcon } from './sprites.js';
 
@@ -94,7 +94,7 @@ export function drawLab() {
   fillSelect($('lab-shape'), Object.keys(SHAPES).map((id) => [id, t(`shape.${id}`)]), piece.shape);
   fillSelect($('lab-ability'), [['', t('labNone')], ...Object.keys(ABILITIES).map((id) => [id, t(`ability.${id}`)])], piece.ability ?? '');
   fillSelect($('lab-color'), PIECE_COLORS.map((id) => [id, t(`color.${id}`)]), piece.color);
-  $('lab-text').replaceChildren(...(piece.ability ? rich(t(`ability.${piece.ability}.text`)) : []));
+  $('lab-text').replaceChildren(...(piece.ability ? described(t(`ability.${piece.ability}.text`)) : []));
   $('lab-remove').disabled = setup.deck.length === 1;
 
   fill($('lab-modules'), Object.keys(MODULES).filter((id) => !isHelper(id)).map((id) => {
@@ -105,7 +105,7 @@ export function drawLab() {
     const name = document.createElement('b');
     name.textContent = t(`module.${id}`);
     const text = document.createElement('span');
-    text.append(...rich(t(`module.${id}.text`)));
+    text.append(...described(t(`module.${id}.text`)));
     const slot = document.createElement('i');
     slot.textContent = place === -1 ? '' : place + 1;
     el.append(createIcon('module', id, 24), name, slot, text);

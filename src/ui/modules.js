@@ -1,7 +1,7 @@
 import { acting, MODULES } from '../core/effects.js';
 import { fuseInfo } from '../core/game.js';
-import { bossName, bossText, t } from './i18n.js';
-import { mark, rich } from './rich.js';
+import { bossName, bossText, shortText, t } from './i18n.js';
+import { described, mark, rich } from './rich.js';
 import { createGhost, createIcon } from './sprites.js';
 
 // Modulanzeige, während eines Bosses mit dem Geist davor: am PC eine Liste im linken Feld, auf dem Handy Symbole in der Tastenleiste.
@@ -51,11 +51,10 @@ export function drawModules(state) {
     $('modules-list').replaceChildren(...modules.map((id) => {
       const item = document.createElement('li');
       item.dataset.module = id;
-      item.title = t(`module.${id}.text`);
       const name = document.createElement('b');
       name.textContent = t(`module.${id}`);
       const text = document.createElement('span');
-      text.append(...rich(t(`module.${id}.text`)));
+      text.append(...described(shortText('module', id))); // voll am Mauszeiger
       name.dataset.name = name.textContent;
       const badge = document.createElement('i');
       badge.className = 'charge';
@@ -97,7 +96,7 @@ const storedNote = (stored) => (stored ? ` (+${stored.value})` : '');
 /** Einträge fürs Nachlesen, siehe info.js */
 export const moduleEntries = ({ modules, boss, config, ...state }) => [
   ...(modules.length || boss ? [] : [{ title: `${t('modules')} 0/${config.slots}`, text: t('modulesEmpty') }]),
-  ...(boss ? [{ title: bossName(boss, config.level), text: bossText(boss, config.level) }] : []),
+  ...(boss ? [{ title: bossName(boss, config.level), text: bossText(boss, config.level), boss }] : []),
   ...acting(modules).map(({ id, as }, i) => ({
     title: t(`module.${id}`) + fuseNote(fuseInfo({ modules, config, ...state }), i) + storedNote(storedOf(as, state)),
     text: t(`module.${id}.text`),

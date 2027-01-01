@@ -1,5 +1,6 @@
-import { ABILITIES, isHelper, MODULES } from '../core/effects.js';
+import { ABILITIES, isHelper, MODULES, PLAYSTYLES } from '../core/effects.js';
 import { getLang, t } from './i18n.js';
+import { splitKeywords } from './keywords.js';
 import { ABILITY_KIND, KINDS, splitMarks } from './marks.js';
 
 // Farben wie in der Rechnung über dem Feld: Punkte cyan, Multi und Combo pink. Dazu Münzen gelb, Steine grün, Plätze violett.
@@ -19,18 +20,34 @@ export function rich(text) {
   return splitMarks(text, patterns, t('mark.cap')).map((part) => (part.kind ? mark(part.kind, part.text) : part.text));
 }
 
-function tag(kind, text) {
+/** about: was das Tag bedeutet, siehe ui/terms.js */
+function tag(kind, text, about = null) {
   const node = document.createElement('em');
   node.className = `tag tag-${kind}`;
+  if (about) node.dataset.about = about;
   node.textContent = text;
   return node;
 }
 
+/** Wie rich(), dazu stehen Begriffe der Spielweisen als blaue Tags im Satz. Für Module und Fähigkeiten. */
+export function described(text) {
+  // „Combo“ in Anführungszeichen ist der Name einer Spielweise
+  const names = new RegExp(`[„“](${PLAYSTYLES.map((id) => t(`style.${id}`)).join('|')})[“”]`);
+  return text.split(names).flatMap((part, i) => (i % 2 ? [styleTag(PLAYSTYLES.find((id) => t(`style.${id}`) === part))] : rich(part)))
+    .flatMap((part) => (typeof part === 'string' ? splitKeywords(part, (id) => t(`key.${id}.find`)).map(({ text: word, key }) => (key ? tag('style', word, `key:${key}`) : word)) : [part]));
+}
+
+/** Satz mit einem Tag an der Stelle {tag}. */
+export function sentence(key, node) {
+  const [before, after] = t(key, { tag: '|' }).split('|');
+  return [before, node, after];
+}
+
 /** Fähigkeit: Rahmen in der Farbe dessen, was sie beeinflusst. */
-export const abilityTag = (id) => tag(ABILITY_KIND[id] ?? 'plain', t(`ability.${id}`));
+export const abilityTag = (id) => tag(ABILITY_KIND[id] ?? 'plain', t(`ability.${id}`), `ability:${id}`);
 
 /** Eine Spielweise. */
-export const styleTag = (id) => tag('style', t(`style.${id}`));
+export const styleTag = (id) => tag('style', t(`style.${id}`), `style:${id}`);
 
 /** Spielweise einer Fähigkeit oder eines Moduls; keine, wenn es überall passt oder schon so heißt. */
 export function styleTags(id) {
@@ -42,7 +59,7 @@ export function styleTags(id) {
 export const slotText = (id) => t(isHelper(id) ? 'tagHelper' : 'tagSlot');
 
 /** Hinter dem Namen eines Moduls: Spielweise und Platzbedarf. */
-export const moduleTags = (id) => [...styleTags(id), ' ', tag('slot', slotText(id))];
+export const moduleTags = (id) => [...styleTags(id), ' ', tag('slot', slotText(id), `slot:${id}`)];
 
 /** Seltenheit als Wort in ihrer Farbe. */
 export function rankTag(tier) {
@@ -53,24 +70,33 @@ export function rankTag(tier) {
   return node;
 }
 
+/** Seltenheit als Tag neben anderen Tags. about: 'rank' oder 'award' */
+export function tierTag(tier, about = 'rank') {
+  const node = tag('rank', t(`rarity.${tier}`), about);
+  node.dataset.rank = tier;
+  return node;
+}
+
+/** Preis als Tag. */
+export const priceTag = (text) => tag('coins', text, 'price');
+
 /** Form: grau gefüllt. */
-export const shapeTag = (id) => tag('shape', t(`shape.${id}`));
+export const shapeTag = (id) => tag('shape', t(`shape.${id}`), `shape:${id}`);
 
 /** Farbe: gefüllt, damit sie sich von den gerahmten Fähigkeiten unterscheidet. */
 export function colorTag(id) {
-  const node = tag('color', t(`color.${id}`));
+  const node = tag('color', t(`color.${id}`), 'color');
   node.style.setProperty('--kind', `var(--c-${id})`);
   return node;
 }
 
-/** Form, Farbe und Fähigkeit eines Steins nebeneinander, mit withStyle auch seine Spielweise. */
-export function pieceTags({ shape, color, ability, mirrored }, withStyle = false) {
+/** Form, Farbe und Fähigkeit eines Steins nebeneinander. */
+export function pieceTags({ shape, color, ability, mirrored }) {
   const node = document.createElement('span');
   node.className = 'tags';
   node.append(shapeTag(shape), colorTag(color));
   if (mirrored) node.append(abilityTag('mirror'), '→');
   if (ability) node.append(abilityTag(ability));
-  if (withStyle) node.append(...styleTags(ability).slice(1)); // Abstand kommt hier aus dem CSS
   return node;
 }
 

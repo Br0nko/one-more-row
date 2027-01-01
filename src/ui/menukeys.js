@@ -65,9 +65,9 @@ function move(root, dir) {
   jump(target);
 }
 
-/** Enter auf einem schon gewählten Eintrag führt weiter zu dem, was man damit tun kann. */
+/** Enter auf einem schon gewählten Eintrag führt weiter zu dem, was man damit tun kann. Unter „Module & Deck“ öffnet es die Details (ui/shop.js). */
 function onward(root) {
-  const next = ['#newrun-start', '#stock-apply', '#stock-piece button', '#stock-close', '#collection-close']
+  const next = ['#newrun-start', '#stock-apply', '#stock-close', '#collection-close']
     .flatMap((query) => [...root.querySelectorAll(query)]).find((el) => !el.disabled && el.getClientRects().length);
   next?.focus();
   sound.tap();
@@ -101,7 +101,7 @@ export function bindMenuKeys({ getRoot, turnPage }) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     if (e.repeat && active?.matches('button, input[type="checkbox"]')) {
       e.preventDefault(); // gehalten löst nichts mehrfach aus
-    } else if (active?.matches('#stock-list [aria-pressed="true"], #collection-list [aria-pressed="true"], [data-kind="modes"][aria-pressed="true"]')) {
+    } else if (active?.matches('.picking #stock-list [aria-pressed="true"], #collection-list [aria-pressed="true"], [data-kind="modes"][aria-pressed="true"]')) {
       e.preventDefault();
       onward(root);
     } else if (e.key === 'Enter' && active?.matches('input[type="checkbox"]')) {

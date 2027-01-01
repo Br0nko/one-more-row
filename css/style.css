@@ -293,7 +293,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
     grid-template:
       "hold field stats" auto
       "modules field next" minmax(0, 1fr)
-      "modules field stone" 176px
+      "modules field stone" 128px
       "modules field bar" auto
       / var(--side) minmax(0, 640px) var(--side);
   }
@@ -414,7 +414,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
   font-size: 15px;
 }
 .info b { color: var(--c-cyan); }
-.info p + b { display: block; margin-top: 6px; }
+.info div { break-inside: avoid; padding-bottom: 6px; }
+.info div:last-child { padding-bottom: 0; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .info.many { width: auto; max-width: min(600px, calc(100vw - 12px)); columns: 2; column-gap: 16px; font-size: 14px; }
+}
 
 /* --- Testmenü ---------------------------------------------------------- */
 
@@ -479,10 +483,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Das Fenster bleibt beim Kaufen und Würfeln gleich groß: am PC hat jede Karte die Höhe der längsten, auf dem Handy ist die Fensterhöhe fest */
 /* Vier Karten: am PC nebeneinander, auf dem Handy als Zeilen */
 .counter { list-style: none; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
-#shop > .card:not(.stock) { max-width: 880px; } /* gleich breit mit vier und fünf Karten (Schaufenster) */
-.offer { display: grid; grid-template-rows: auto var(--picture, 72px) auto 1fr minmax(18px, auto) auto; gap: 8px; min-height: 379px; padding: 10px; text-align: center; background: var(--c-dusk); }
+#shop > .card:not(dialog) { max-width: 880px; } /* gleich breit mit vier und fünf Karten (Schaufenster) */
+.offer { display: grid; grid-template-rows: auto var(--picture, 72px) auto 1fr minmax(18px, auto) auto; gap: 8px; min-height: 340px; padding: 10px; text-align: center; background: var(--c-dusk); }
 .counter:not(:has(.offer:nth-child(5))) { --picture: 122px; } /* breitere Karten brauchen weniger Textzeilen */
-.offer .kind { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; color: var(--c-mist); }
+:is(.offer, .loot-card) .kind { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; color: var(--c-mist); }
 .counter:has(.offer:nth-child(5)) .kind { gap: 4px; font-size: 13px; white-space: nowrap; }
 .offer .picture { display: grid; place-items: center; background: var(--c-night); }
 .offer p { font-size: 14px; color: var(--c-mist); }
@@ -513,22 +517,50 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .shop { gap: 6px; padding: 8px 16px; }
   .shop header { padding: 4px 0; }
   #shop-reroll, #stock-open { flex: 1 1 auto; width: auto; white-space: nowrap; }
-  #shop .pair .btn { font-size: 15px; }
+  :is(#shop, #detail) .pair .btn { font-size: 15px; }
   #shop #stock-open { width: auto; }
   .counter { grid-auto-flow: row; gap: 6px; }
-  #shop > .card:not(.stock) { height: min(100dvh - 12px, 800px); }
+  #shop > .card:not(dialog) { height: min(100dvh - 12px, 800px); }
   .counter { flex: 1; }
-  .offer { min-height: 0; grid-template: "picture kind price" auto "picture title price" auto "text text text" auto "reason reason reason" auto / 80px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 6px 8px; text-align: left; }
+  .offer { min-height: 0; grid-template: "picture kind price" auto "picture title price" auto "picture text text" auto "reason reason reason" auto / 80px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 6px 8px; text-align: left; }
   .offer .kind { grid-area: kind; justify-content: start; font-size: 13px; }
   .offer .picture { grid-area: picture; background: none; }
   .offer b { grid-area: title; }
   .offer b .tags { justify-content: start; gap: 3px; }
   .offer b .tag { padding: 0 4px 1px; font-size: 13px; }
-  .offer .plain { display: none; } /* das fehlende Tag sagt es schon */
   .offer p { grid-area: text; line-height: 1.2; }
   .offer .price { grid-area: price; padding: 0 10px; }
   .offer small { grid-area: reason; }
 }
+/* Tags mitten im Satz: so hoch wie die Zeile */
+:is(.offer, .detail-text, .collection-detail, .stock-piece, .loot-card, .modules, .info, .lab) :is(p > .tag-style, span > .tag-style, p > .tag-link .tag-style) { padding: 0 4px; font-size: inherit; line-height: 1.1; }
+.counter:has(.offer:nth-child(5)) p > .tag-style { font-size: 12px; } /* „most common colours“ passt sonst nicht */
+.offer .line { font-size: 15px; font-weight: 400; line-height: 1.4; }
+/* Die ganze Karte öffnet das Detailfenster */
+.offer { cursor: pointer; }
+.offer .picture { min-height: 44px; padding: 0; border: 0; }
+.offer .kind, .detail .kind { pointer-events: none; }
+@media (hover: hover) { .offer:hover { background: var(--c-haze); } }
+.detail { width: calc(100% - 24px); max-width: 700px; max-height: calc(100dvh - 16px); color: inherit; text-align: left; }
+.detail:not([open]) { display: none; }
+.detail[open] { display: grid; grid-template: "head head" auto "text demo" auto "keys demo" 1fr "pair pair" auto / minmax(0, 1fr) 256px; gap: 12px 20px; }
+.detail::backdrop { background: color-mix(in srgb, var(--c-black) 78%, transparent); }
+.detail header { position: static; grid-area: head; padding: 0; }
+.detail .kind { display: flex; align-items: center; gap: 8px; font-size: 16px; color: var(--c-mist); }
+.detail-text { grid-area: text; display: grid; gap: 6px; }
+.detail-text h2 { font-size: 24px; color: var(--c-white); }
+.detail-text .tag { font-size: 16px; }
+.detail-text p { font-size: 16px; }
+.detail-demo { grid-area: demo; min-height: 252px; }
+.detail-demo .howto-stage { height: auto; }
+.detail-still { display: grid; place-items: center; height: 192px; background: var(--c-black); outline: 2px solid var(--c-haze); }
+.detail-still[hidden] { display: none; }
+.detail-keys { grid-area: keys; display: grid; align-content: start; gap: 6px; margin: 0; }
+.detail-keys div { padding: 4px 8px; background: var(--c-dusk); }
+.detail-keys dt { font-size: 14px; color: var(--c-white); }
+.detail-keys dd { margin: 0; font-size: 14px; color: var(--c-mist); }
+.detail .pair { grid-area: pair; }
+.detail [hidden] { display: none; }
 /* Fenster mit Modulen und Deck */
 /* Wie die Sammlung: feste Größe, nur die Liste scrollt */
 .stock { width: calc(100% - 24px); height: min(600px, 100dvh - 24px); max-height: none; overflow: hidden; color: inherit; }
@@ -560,7 +592,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .owned { display: flex; flex-direction: column; gap: 6px; width: 100%; align-self: stretch; }
 .owned-actions { display: flex; gap: 6px; margin-top: auto; }
 .owned-actions .btn:last-child { flex: 1; font-size: 16px; }
-.picking .stock-piece { min-height: 76px; }
+.stock-piece.low { min-height: 76px; }
 /* Handy quer: Beschreibung und Knöpfe rechts */
 @media (orientation: landscape) and (max-height: 600px) {
   .stock[open] { display: grid; grid-template: "head head" auto "tabs foot" auto "list foot" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 300px); gap: 6px 12px; padding: 8px 12px; }
@@ -568,8 +600,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .stock .tabs { grid-area: tabs; }
   #stock-list { grid-area: list; }
   .stock-foot { grid-area: foot; grid-template-rows: minmax(0, 1fr) auto; }
-  .stock.counting[open] { grid-template-columns: minmax(0, 1fr) 110px; }
-  .counting .stock-foot { grid-template-rows: auto; align-content: end; }
+  .stock.plain[open] { grid-template-columns: minmax(0, 1fr) 110px; }
+  .plain .stock-foot { grid-template-rows: auto; align-content: end; }
   .deck-stats { gap: 6px; }
   .deck-stats h3 { margin-bottom: 3px; }
   .stock.picking[open] { grid-template: "head head" auto "list foot" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 300px); }
@@ -711,7 +743,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .collection-demo { grid-area: demo; align-self: center; }
 .collection-demo .howto-stage { height: auto; }
 .collection-foot { grid-area: foot; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.collection-detail { min-height: 70px; padding: 5px 8px; text-align: left; background: var(--c-dusk); }
+.collection-detail { min-height: 72px; padding: 5px 8px; text-align: left; background: var(--c-dusk); }
 .collection-detail p { margin-top: 4px; font-size: 14px; color: var(--c-mist); }
 .boss-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
 .boss-levels span { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 2px 8px; font-size: 14px; line-height: 1.15; color: var(--c-white); background: var(--c-night); }
@@ -755,7 +787,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .collection-list { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; }
   .tile { grid-template-rows: 36px; padding: 2px; }
   .tile span { display: none; }
-  .collection-detail { min-height: 90px; }
+  .collection-detail { min-height: 96px; }
+  .collection-detail b .tag { padding-inline: 4px; font-size: 13px; }
+  [data-kind="modules"] .collection-detail { min-height: 104px; }
+  [data-kind="modules"] .collection-detail p { font-size: 13px; }
   .collection-still { margin: 0; }
   [data-demo="side"] #demo:not([hidden]) { display: grid; grid-template-columns: 192px minmax(0, 1fr); align-items: center; gap: 8px; }
   [data-demo="side"] .demo-screen { margin: 0; }
@@ -848,6 +883,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tag-color { background: var(--kind); color: var(--c-black); }
 .tag-style { --kind: var(--c-blue); }
 .tag-slot { --kind: var(--c-violet); }
+.tag-rank { --kind: var(--rank, var(--c-mist)); }
+/* Anklickbare Tags in der Sammlung; die Trefferfläche ist größer als das Tag */
+.tag-link { position: relative; display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.tag-link::after { content: ""; position: absolute; inset: -4px -3px -16px; }
+b > .tag-link::after { inset: -18px -2px -2px; }
+.tag-link:focus-visible { outline-offset: 1px; }
+@media (hover: hover) { .tag-link:hover .tag { filter: brightness(1.4); } }
+.term { width: calc(100% - 24px); max-width: 400px; color: inherit; }
+.term:not([open]) { display: none; }
+.term[open] { display: grid; gap: 12px; }
+.term::backdrop { background: color-mix(in srgb, var(--c-black) 78%, transparent); }
+.term h2 .tag { font-size: 20px; }
+.term p { font-size: 16px; line-height: 1.3; }
 .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .offer .tags { justify-content: center; }
 #tally-label .tag { font-size: 18px; }
@@ -862,25 +910,29 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #loot-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .loot-card {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-columns: 52px minmax(0, 1fr) auto;
   gap: 2px 10px;
   align-items: center;
   min-height: 60px;
   padding: 8px;
   text-align: left;
-  border-color: var(--c-yellow);
+  border: 2px solid var(--c-haze);
+  background: var(--c-dusk);
 }
-.loot-card > :first-child { grid-row: 1 / 4; justify-self: center; }
-.loot-card:is([data-rank="uncommon"], [data-rank="rare"], [data-rank="veryRare"]) canvas { outline: 2px solid var(--rank); outline-offset: 2px; }
+.loot-card:is([data-rank="uncommon"], [data-rank="rare"], [data-rank="veryRare"]) { border-color: var(--rank); }
+.loot-card:not([data-loot="coins"]) { cursor: pointer; }
+.loot-card > :first-child { grid-area: 1 / 1 / span 4; align-self: center; justify-self: center; }
+.loot-card .picture { display: grid; place-items: center; width: 52px; min-height: 44px; padding: 0; border: 0; background: none; }
 .loot-card canvas { display: block; image-rendering: pixelated; }
-.loot-card i { font: normal 28px ui-monospace, Consolas, monospace; color: var(--c-yellow); }
-.loot-card b, .loot-card span, .loot-card small { grid-column: 2; }
-.loot-card span { font-size: 14px; color: var(--c-mist); }
-.loot-card span:empty { display: none; }
-.loot-card b:has(+ span:empty) { grid-row: 1 / 4; }
+.loot-card > i { font: normal 28px ui-monospace, Consolas, monospace; color: var(--c-yellow); }
+.loot-card > :is(.kind, b, p, small) { grid-column: 2; }
+.loot-card > i + b { grid-row: 1 / span 4; }
+.loot-card .kind { justify-content: start; font-size: 13px; white-space: nowrap; }
+.loot-card p { font-size: 14px; color: var(--c-mist); }
 .loot-card small { font-size: 14px; color: var(--c-orange); }
-.loot-card:disabled { opacity: 1; border-color: var(--c-haze); }
-.loot-card:disabled > :not(small) { opacity: .4; }
+.loot-card .take { grid-area: 1 / 3 / span 4; padding: 0 10px; border-color: var(--c-yellow); color: var(--c-yellow); font-size: 16px; }
+.loot-card.blocked { border-color: var(--c-haze); }
+.loot-card.blocked > :not(small) { opacity: .4; }
 
 /* --- So geht's --------------------------------------------------------- */
 
@@ -961,15 +1013,20 @@ button { font: inherit; color: inherit; cursor: pointer; }
 [data-rank="veryRare"] > .show-rank { box-shadow: 0 0 6px color-mix(in srgb, var(--rank) 60%, transparent); }
 .show-loot { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .show-card { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 5px 2px; border: 2px solid var(--c-haze); background: var(--c-dusk); }
-.show-card b { font-size: 15px; color: var(--c-yellow); }
+.show-card b { padding: 0 5px; border: 1px solid var(--c-yellow); font-size: 14px; color: var(--c-yellow); }
+.show-card.pick b { background: var(--c-yellow); color: var(--c-black); } /* gekauft wird mit dem Preis */
+.show-detail { display: grid; grid-template-columns: 32px 1fr; align-content: center; align-items: center; gap: 4px 10px; height: 82px; padding: 6px 10px; text-align: left; border: 2px solid var(--rank, var(--c-white)); background: var(--c-night); }
+.show-detail.empty { visibility: hidden; }
+.show-detail canvas { grid-row: 1 / 3; }
+.show-detail p { font-size: 14px; color: var(--c-mist); }
 .show-card.sold > * { opacity: .25; }
 .show-picture { display: grid; place-items: center; height: 28px; }
-.show-loot .show-card { grid-template-rows: 44px auto; align-items: center; padding: 10px 2px; border-color: var(--c-yellow); font-size: 14px; }
+.show-loot .show-card { grid-template-rows: 44px 1fr auto; align-items: center; padding: 10px 2px; font-size: 14px; }
 .show-loot .coin { font: normal 30px ui-monospace, Consolas, monospace; color: var(--c-yellow); }
 .show-shop .swatch { width: 24px; height: 24px; }
 .show-deck { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; height: 63px; }
 .show-deck > div { display: grid; place-items: center; height: 30px; background: var(--c-dusk); }
-:is(.howto-view, .demo-shop) .pick { border-color: var(--c-white); outline: 2px solid var(--c-white); }
+:is(.howto-view, .demo-shop) :is(.pick, .look) { border-color: var(--c-white); outline: 2px solid var(--c-white); }
 :is(.howto-view, .demo-shop) .fresh { outline: 2px solid var(--c-green); }
 .howto-text { min-height: 76px; text-align: left; font-size: 15px; }
 .howto-nav { display: flex; gap: 8px; }
@@ -1031,7 +1088,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .rounds:has(li:nth-child(4)) { grid-template-columns: repeat(3, 1fr) 2.6fr; }
   .rounds:has(li:nth-child(4)) li:not(.boss) { grid-template-columns: 1fr; align-content: center; }
 
-  /* Ergebnis links, Einzelheiten oder Beute rechts */
+  /* Ergebnis links, Einzelheiten oder Beute rechts; die Wirkung bekommt die ganze Breite neben dem Bild */
   #reward .card, #end .card { max-width: 700px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 20px; align-items: center; }
   .screen-over h2 { font-size: 28px; }
   .result b { font-size: 40px; }
@@ -1040,18 +1097,26 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #reward .card:has(.loot:not([hidden])) { grid-template-rows: auto auto auto 1fr; }
   .card:has(.loot:not([hidden])) #reward-coins { grid-area: 3 / 1; }
   .loot { grid-area: 1 / 2 / -1 / 3; }
+  .loot-card:not([data-loot="coins"]) .take { grid-row: 1 / span 2; }
+  .loot-card p { grid-column: 2 / 4; }
+  /* der Grund ersetzt die Kartenart, wie im Shop */
+  .loot-card small { grid-row: 1; font-size: 13px; }
+  .loot-card:has(small) .kind { visibility: hidden; }
+  .loot-card .kind { grid-row: 1; gap: 4px; font-size: 12px; }
   .loot h3 { margin-bottom: 4px; }
   #loot-cards { gap: 6px; }
-  .loot-card { min-height: 48px; padding: 5px 8px; }
+  .loot-card { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 2px 8px; min-height: 48px; padding: 5px 8px; }
+  .loot-card .picture { width: 48px; }
+  .loot-card .take { padding: 0 8px; font-size: 15px; }
   #end .summary { grid-area: 1 / 2 / span 3 / 3; }
 
   /* zwei Karten je Zeile, alle Knöpfe in einer Reihe */
-  #shop > .card:not(.stock) { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; padding: 6px 12px; }
-  #shop > .card:not(.stock) > header, .counter { grid-column: 1 / -1; }
-  #shop header { padding: 0; }
+  #shop > .card:not(dialog) { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; padding: 6px 12px; }
+  #shop > .card:not(dialog) > header, .counter { grid-column: 1 / -1; }
+  :is(#shop, #detail) header { padding: 0; }
   .counter { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .counter:has(.offer:nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .offer { grid-template: "picture kind price" auto "picture title price" auto "text text text" 1fr / 48px minmax(0, 1fr) auto; gap: 1px 8px; align-items: start; padding: 4px 6px; }
+  .offer { grid-template: "picture kind price" auto "picture title price" auto "picture text text" 1fr / 52px minmax(0, 1fr) auto; gap: 1px 8px; align-items: start; padding: 4px 6px; }
   .offer .picture { align-self: center; min-width: 0; }
   .offer .picture canvas { max-width: 100%; height: auto !important; } /* nur die Balken sind breiter */
   .offer p { font-size: 13px; }
@@ -1065,7 +1130,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .counter:has(.offer:nth-child(5)) .kind { font-size: 12px; white-space: normal; line-height: 1.1; }
   .counter:has(.offer:nth-child(5)) .kind canvas { display: none; }
   .counter:has(.offer:nth-child(5)) .offer :is(.kind, small) { align-self: center; }
-  #shop > .card:not(.stock) > .pair { position: sticky; bottom: -6px; background: var(--c-night); }
+  #shop > .card:not(dialog) > .pair { position: sticky; bottom: -6px; background: var(--c-night); }
 }
 @media (orientation: landscape) and (min-width: 560px) and (max-height: 345px) {
   .screen-over h2 { font-size: 24px; }
@@ -1073,7 +1138,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #end-records { padding: 3px 8px; font-size: 14px; }
   .loot h3 { font-size: 15px; }
   .loot-card { min-height: 44px; padding: 3px 8px; }
-  .loot-card span { font-size: 13px; line-height: 1.15; }
+  .loot-card p { font-size: 13px; line-height: 1.15; }
 }
 @media (orientation: landscape) and (max-width: 700px) and (max-height: 500px) {
   #collection .card { grid-template-columns: 196px minmax(0, 1fr); gap: 6px 8px; padding: 6px 8px; }
@@ -1083,7 +1148,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (orientation: landscape) and (min-width: 560px) and (max-height: 345px) {
   #collection .card { min-height: 300px; }
   .collection-list { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
-  .collection-detail, [data-demo="wide"] .collection-detail { min-height: 62px; }
+  .collection-detail, [data-demo="wide"] .collection-detail { min-height: 72px; }
+  [data-kind="modules"] .collection-detail { min-height: 80px; }
+  :is([data-kind="modules"], [data-kind="abilities"]) .collection-detail p { font-size: 13px; }
 }
 @media (orientation: landscape) and (min-width: 640px) and (max-height: 345px) {
   .howto > #demo { zoom: .9; }
@@ -1095,12 +1162,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 @media (orientation: portrait) and (max-width: 640px) and (max-height: 900px) {
   .screen { padding-block: 6px; }
-  #shop > .card:not(.stock) { gap: 5px; padding: 6px 12px; }
-  #shop header { padding: 0; }
+  #shop > .card:not(dialog) { gap: 5px; padding: 6px 12px; }
+  :is(#shop, #detail) header { padding: 0; }
   #shop .lab-actions { bottom: -6px; padding: 0; }
-  #shop .btn-main { min-height: 44px; }
+  :is(#shop, #detail) .btn-main { min-height: 44px; }
   .counter { gap: 4px; }
-  .offer { grid-template: "picture kind price" auto "picture title price" auto "text text text" auto / 52px minmax(0, 1fr) auto; align-content: center; gap: 1px 8px; padding: 3px 6px; }
+  .offer { grid-template: "picture kind price" auto "picture title price" auto "picture text text" auto / 56px minmax(0, 1fr) auto; align-content: center; gap: 1px 8px; padding: 3px 6px; }
   .offer .picture { min-width: 0; }
   .offer .picture canvas { max-width: 100%; height: auto !important; } /* nur die Balken sind breiter */
   .offer p { font-size: 13px; line-height: 1.15; }
@@ -1116,29 +1183,31 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #reward .result b { font-size: 38px; }
   .loot h3 { margin-bottom: 4px; }
   #loot-cards { gap: 6px; }
-  .loot-card { min-height: 48px; padding: 5px 8px; }
+  .loot-card { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 2px 8px; min-height: 48px; padding: 5px 8px; }
+  .loot-card .picture { width: 48px; }
+  .loot-card .take { padding: 0 8px; font-size: 15px; }
 }
 
 /* --- Handy quer, fünf Karten: die Knöpfe füllen das sechste Feld -------- */
 
 @media (orientation: landscape) and (min-width: 560px) and (max-height: 500px) {
-  #shop > .card:has(.offer:nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto repeat(2, minmax(94px, 1fr)); gap: 4px 6px; }
-  #shop > .card:has(.offer:nth-child(5)) > header b { line-height: 1; }
+  #shop > .card:not(dialog):has(.offer:nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto repeat(2, minmax(94px, 1fr)); gap: 4px 6px; }
+  #shop > .card:not(dialog):has(.offer:nth-child(5)) > header b { line-height: 1; }
   .counter:has(.offer:nth-child(5)) { display: contents; }
   .counter:has(.offer:nth-child(5)) .offer { padding: 3px 5px; }
   .counter:has(.offer:nth-child(5)) .offer p { font-size: 12px; line-height: 1.15; }
   .counter:has(.offer:nth-child(5)) .offer .tags { gap: 2px 3px; }
-  #shop > .card:has(.offer:nth-child(5)) > .pair,
-  #shop > .card:has(.offer:nth-child(5)) > .lab-actions { position: static; grid-area: 3 / 3; gap: 6px; }
-  #shop > .card:has(.offer:nth-child(5)) > .pair { align-self: start; }
-  #shop > .card:has(.offer:nth-child(5)) > .lab-actions { align-self: end; }
-  #shop > .card:has(.offer:nth-child(5)) > .pair > * { flex: 1 1 0; }
-  #shop > .card:has(.offer:nth-child(5)) .pair .btn { min-height: 44px; font-size: 13px; line-height: 1.1; white-space: normal; }
-  #shop > .card:has(.offer:nth-child(5)) .lab-actions .btn { padding: 0 6px; font-size: 14px; }
+  #shop > .card:not(dialog):has(.offer:nth-child(5)) > .pair,
+  #shop > .card:not(dialog):has(.offer:nth-child(5)) > .lab-actions { position: static; grid-area: 3 / 3; gap: 6px; }
+  #shop > .card:not(dialog):has(.offer:nth-child(5)) > .pair { align-self: start; }
+  #shop > .card:not(dialog):has(.offer:nth-child(5)) > .lab-actions { align-self: end; }
+  #shop > .card:not(dialog):has(.offer:nth-child(5)) > .pair > * { flex: 1 1 0; }
+  #shop > .card:not(dialog):has(.offer:nth-child(5)) .pair .btn { min-height: 44px; font-size: 13px; line-height: 1.1; white-space: normal; }
+  #shop > .card:not(dialog):has(.offer:nth-child(5)) .lab-actions .btn { padding: 0 6px; font-size: 14px; }
 }
 @media (orientation: landscape) and (min-width: 560px) and (max-height: 330px) {
   #shop:has(.offer:nth-child(5)) { padding-block: 2px; }
-  #shop > .card:has(.offer:nth-child(5)) { padding-block: 3px; }
+  #shop > .card:not(dialog):has(.offer:nth-child(5)) { padding-block: 3px; }
 }
 
 /* --- Hinweise für Neue und Statistik ------------------------------------ */
@@ -1168,3 +1237,39 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (max-width: 640px) { .panel-group { gap: 8px; } }
 
 .btn > .icon:only-child { margin: auto; }
+
+/* --- Detailfenster auf dem Handy ---------------------------------------- */
+
+@media (max-width: 640px) and (orientation: portrait) {
+  .detail[open] { grid-template: "head" auto "text" auto "demo" auto "keys" 1fr "pair" auto / minmax(0, 1fr); gap: 8px; padding: 10px 14px; }
+  .detail-demo { min-height: 0; }
+  .detail-demo .demo-screen, .detail-still { zoom: .75; }
+  .detail-still { width: 256px; margin: 0 auto; }
+  .detail-demo .demo-readout { height: 40px; }
+  .detail-text { gap: 3px; }
+  .detail-text h2 { font-size: 20px; }
+  .detail-text p { font-size: 15px; line-height: 1.2; }
+  .detail-keys { gap: 4px; }
+  .detail-keys div { padding: 2px 8px; }
+  .detail-keys :is(dt, dd) { font-size: 13px; line-height: 1.2; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .detail[open] { max-width: 700px; max-height: calc(100dvh - 8px); grid-template-columns: minmax(0, 1fr) 192px; gap: 6px 12px; padding: 6px 12px; }
+  .detail-demo { min-height: 0; }
+  .detail-demo .demo-screen, .detail-still { zoom: .75; }
+  .detail-demo .demo-readout { height: 44px; }
+  .detail-text { gap: 2px; }
+  .detail-text h2 { font-size: 18px; }
+  .detail-text p { font-size: 14px; line-height: 1.15; }
+  .detail-keys { gap: 3px; }
+  .detail-keys div { padding: 2px 6px; }
+  .detail-keys :is(dt, dd) { display: inline; font-size: 13px; line-height: 1.15; }
+  .detail-keys dt::after { content: " "; }
+}
+@media (orientation: landscape) and (max-height: 345px) {
+  .detail[open] { gap: 4px 12px; padding-block: 3px; }
+  .detail-keys { gap: 2px; }
+  .detail-keys div { padding-block: 1px; }
+  .detail-keys :is(dt, dd), .detail-keys .tag { font-size: 12px; }
+  .detail .btn { min-height: 44px; }
+}

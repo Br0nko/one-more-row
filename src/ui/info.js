@@ -1,29 +1,32 @@
 import { t } from './i18n.js';
-import { pieceTags, rich } from './rich.js';
+import { described, pieceTags, rich } from './rich.js';
 
 // Effekte nachlesen: Mauszeiger darüber oder lange drücken.
 const LONG_PRESS = 450; // ms, länger als ein Tippen in touch.js
 const MOVE_LIMIT = 10;
 const box = document.getElementById('info');
 
-/** entries: [{ title, text }], bei Steinen piece statt title */
+/** entries: [{ title, text, boss? }], bei Steinen piece statt title */
 export function showInfo(entries, x, y) {
   if (!entries?.length) {
     hideInfo();
     return;
   }
-  box.replaceChildren(...entries.flatMap(({ title, piece, text }) => {
+  box.replaceChildren(...entries.map(({ title, piece, text, boss }) => {
     const b = document.createElement('b');
     b.append(piece ? pieceTags(piece) : title);
     const p = document.createElement('p');
-    p.append(...rich(text));
-    return [b, p];
+    p.append(...(boss ? rich : described)(text));
+    const entry = document.createElement('div');
+    entry.append(b, p);
+    return entry;
   }));
+  box.classList.toggle('many', entries.length > 3); // im flachen Querformat zweispaltig
   box.hidden = false;
   const { width, height } = box.getBoundingClientRect();
   const above = y - height - 24;
   box.style.left = `${Math.max(6, Math.min(x - width / 2, innerWidth - width - 6))}px`;
-  box.style.top = `${above >= 6 ? above : Math.min(y + 24, innerHeight - height - 6)}px`;
+  box.style.top = `${above >= 6 ? above : Math.max(6, Math.min(y + 24, innerHeight - height - 6))}px`;
 }
 
 export function hideInfo() {

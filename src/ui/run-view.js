@@ -1,11 +1,11 @@
 import { LOOT, REWARDS, rerollPrice, roundInfo, stagesOf } from '../core/run.js';
-import { slotsOf, slotted } from '../core/effects.js';
-import { offerTier, priceOf } from '../core/shop.js';
+import { slotsOf, slotted, tierOf } from '../core/effects.js';
+import { offerTier, pieceTier, priceOf } from '../core/shop.js';
 import { stonesLeft } from '../core/game.js';
 import { STEP } from './backdrop.js';
-import { bossName, t } from './i18n.js';
+import { bossName, shortText, t } from './i18n.js';
 import { drawPiece, prepare } from './renderer.js';
-import { rankTag, rich } from './rich.js';
+import { described, rankTag, rich } from './rich.js';
 import { rarityFrames, runFrames, shopFrames, STATIONS, TIER_ITEMS } from './run-demo.js';
 import { settings } from './settings.js';
 import { createGhost, createIcon, createSign } from './sprites.js';
@@ -69,15 +69,28 @@ function drawCoins({ run }) {
     line(t('coinsTotal'), `${run.coins} ●`));
 }
 
-function drawLoot({ run, pick }) {
-  const pictures = { coins: el('i', 'coin', '●'), module: createIcon('module', run.loot.module, 32), stone: stone(run.loot.stone) };
-  const names = { coins: `+${REWARDS.loot} ●`, module: t('loot.module'), stone: t('shop.stone') };
-  return el('div', 'show-loot', ...LOOT.map((choice, i) =>
-    el('div', `show-card${i === pick || run.loot.taken?.includes(choice) ? ' pick' : ''}`, pictures[choice], el('span', '', names[choice]))));
+/** Das Detailfenster eines Moduls im Kleinen. */
+function drawDetail({ id }) {
+  const node = el('div', 'show-detail', createIcon('module', id, 32), el('b', '', t(`module.${id}`)), el('p', '', ...described(shortText('module', id))));
+  node.dataset.rank = tierOf(id);
+  return node;
 }
 
-const drawCards = (run, { pick, blocked, marks = [], ranked }) => run.shop.offers.map((item, i) => {
-  const card = el('div', `show-card${i === pick ? ' pick' : ''}${marks.includes(i) ? ' mark' : ''}${i === blocked ? ' blocked' : ''}${item.sold ? ' sold' : ''}`,
+function drawLoot({ run, pick, look, details }) {
+  const ranks = { module: tierOf(run.loot.module), stone: pieceTier(run.loot.stone) };
+  const pictures = { coins: el('i', 'coin', '●'), module: createIcon('module', run.loot.module, 32), stone: stone(run.loot.stone) };
+  const names = { coins: `+${REWARDS.loot} ●`, module: t('loot.module'), stone: t('shop.stone') };
+  const cards = el('div', 'show-loot', ...LOOT.map((choice, i) => {
+    const card = el('div', `show-card${i === look ? ' look' : ''}${i === pick || run.loot.taken?.includes(choice) ? ' pick' : ''}`, pictures[choice], el('span', '', names[choice]), el('b', '', t('take')));
+    if (ranks[choice]) card.dataset.rank = ranks[choice];
+    return card;
+  }));
+  if (!details) return cards;
+  return el('div', 'show-shop', cards, look === undefined ? el('div', 'show-detail empty') : drawDetail({ id: run.loot.module }));
+}
+
+const drawCards = (run, { pick, look, blocked, marks = [], ranked }) => run.shop.offers.map((item, i) => {
+  const card = el('div', `show-card${i === look ? ' look' : ''}${i === pick ? ' pick' : ''}${marks.includes(i) ? ' mark' : ''}${i === blocked ? ' blocked' : ''}${item.sold ? ' sold' : ''}`,
     createIcon('shop', item.kind, 16), el('div', 'show-picture', picture(item)), el('b', '', priceOf(run, item) ? `${priceOf(run, item)} ●` : t('free')));
   if (ranked) card.dataset.rank = offerTier(item);
   return card;
@@ -112,14 +125,15 @@ export const drawCardShop = ({ run, target, fresh, ...frame }) => el('div', 'sho
   el('div', 'show-head', el('span', '', t('shopDeck', { n: run.deck.length })), el('b', 'show-purse', `${run.coins} ●`)),
   drawDeck(run.deck, target, fresh));
 
-function drawShop({ run, pick, target, fresh, rolling, deck }) {
-  const cards = drawCards(run, { pick, ranked: true });
+function drawShop({ run, pick, look, target, fresh, rolling, deck }) {
+  const cards = drawCards(run, { pick, look, ranked: true });
   const head = el('div', 'show-head',
     el('span', `show-reroll${rolling ? ' pick' : ''}`, t('reroll')),
     el('span', 'show-modules', ...run.modules.map((id) => createIcon('module', id, 24))),
     el('b', 'show-purse', `${run.coins} ●`));
   const node = el('div', 'show-shop', head, el('div', 'show-cards', ...cards));
-  if (deck) {
+  if (look !== undefined) node.append(drawDetail(run.shop.offers[look]));
+  else if (deck) {
     node.append(el('small', '', t('shopDeck', { n: run.deck.length })), drawDeck(run.deck, target, fresh));
   }
   return node;

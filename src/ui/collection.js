@@ -8,9 +8,11 @@ import { playDemo, stopDemo } from './demo-view.js';
 import { CARD_IDS } from './helper-demo.js';
 import { t } from './i18n.js';
 import { progress } from './progress.js';
-import { abilityTag, moduleTags, rankTag, rich, shapeTag, styleTags } from './rich.js';
+import { abilityTag, moduleTags, described, priceTag, rich, shapeTag, styleTags, tierTag } from './rich.js';
 import { drawPiece } from './renderer.js';
+import { sound } from './sound.js';
 import { createAward, createGhost, createIcon, createSign } from './sprites.js';
+import { explain } from './terms.js';
 
 // Sammlung: je Kategorie ein Raster, darunter die Beschreibung des gewählten Eintrags.
 // Gesperrtes nennt seine Aufgabe. Neue Inhalte erscheinen über GROUPS von selbst.
@@ -28,7 +30,8 @@ function shapeIcon(shape, cell = 8) {
 const text = (prefix) => (id) => t(`${prefix}.${id}.text`);
 const moduleGroup = { tasks: 'modules', icon: (id) => createIcon('module', id, 32), name: 'module', text: text('module'), tier: tierOf };
 /** Wirkung und Preis der Shopkarten, die einen Stein im Deck verändern. */
-const cardText = (id) => `${t(`howto.shop.${id}`)} · ${t(`card.${id}`, { price: PRICES[id] ?? Math.min(...Object.values(PRICES.abilities)) + PRICES.giveAbility, min: MIN_DECK })}`;
+const cardText = (id) => t(`howto.shop.${id}`) + (id === 'remove' ? `, ${t('card.remove.more', { min: MIN_DECK })}` : '');
+const cardPrice = (id) => t(`card.${id}`, { price: PRICES[id] ?? Math.min(...Object.values(PRICES.abilities)) + PRICES.giveAbility });
 const cardTier = (id) => (id === 'copy' ? 'veryRare' : 'common');
 const TIERS = ['common', ...Object.keys(RARITY)];
 /** Von Normal bis Rarität, innerhalb einer Stufe in der bisherigen Reihenfolge. */
@@ -70,7 +73,7 @@ const GROUPS = {
   modules: { ids: PLAYSTYLES.flatMap((style) => byTier(Object.keys(MODULES).filter((id) => MODULES[id].style === style), tierOf)), ...moduleGroup },
   helpers: { ids: byTier(Object.keys(MODULES).filter(isHelper), tierOf), ...moduleGroup },
   shapes: { ids: Object.keys(SHAPES), icon: (id) => shapeIcon(id), still: (id) => shapeIcon(id, 32), name: 'shape', text: (id) => t('blocks', { n: shapeCells(id).length }), tier: rarityOf },
-  cards: { ids: byTier(CARD_IDS, cardTier), icon: (id) => createIcon('shop', id, 32), name: 'shop', text: cardText, rank: cardTier },
+  cards: { ids: byTier(CARD_IDS, cardTier), icon: (id) => createIcon('shop', id, 32), name: 'shop', text: cardText, rank: cardTier, tags: (id) => [...(id === 'copy' ? [tierTag('veryRare')] : []), priceTag(cardPrice(id))] },
   bosses: { ids: Object.keys(BOSSES), icon: (id) => createGhost(id, 36), name: 'boss', text: (id) => t(`boss.${id}.more`), extra: bossLevels, wide: true },
   awards: { ids: byTier(Object.keys(AWARDS), (id) => AWARDS[id].tier), icon: (id) => createAward(id, 28), still: awardStill, name: 'award', text: text('award'), tier: (id) => AWARDS[id].tier, goals: true },
 };
@@ -92,6 +95,24 @@ function openTask(kind, id) {
 /** Noch gesperrt oder noch nicht geschafft? */
 const isClosed = (kind, id) => (GROUPS[kind].goals ? !hasAward(id) : openTask(kind, id) !== null);
 
+/** Macht die Tags zu Knöpfen, die ihre Bedeutung zeigen. */
+function linkTags(root) {
+  for (const node of root.querySelectorAll('[data-about]')) {
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.className = 'tag-link';
+    node.replaceWith(link);
+    link.append(node);
+    link.addEventListener('click', () => {
+      const word = node.cloneNode(true);
+      $('term-name').replaceChildren(word);
+      $('term-text').replaceChildren(...rich(explain(node.dataset.about)));
+      $('term').showModal();
+      sound.tap();
+    });
+  }
+}
+
 function drawDetail() {
   const id = picked[shown];
   const group = GROUPS[shown];
@@ -107,12 +128,15 @@ function drawDetail() {
   }
   const name = document.createElement('b');
   const label = { abilities: abilityTag, shapes: shapeTag }[shown]?.(id) ?? t(`${group.name}.${id}`);
-  name.append(label, ...(group.name === 'module' ? moduleTags(id) : []), ...(shown === 'abilities' ? styleTags(id) : []));
+  if (label.dataset) delete label.dataset.about; // der Eintrag selbst, erklärt steht er darunter
+  const tags = group.tags?.(id) ?? (group.tier ? [tierTag(group.tier(id), group.goals ? 'award' : 'rank')] : []);
+  name.append(label, ...(group.name === 'module' ? moduleTags(id) : []), ...(shown === 'abilities' ? styleTags(id) : []), ...tags.flatMap((node) => [' ', node]));
   const line = document.createElement('p');
-  line.append(...(task ? [t(`task.${task}`)] : [...rich(group.text(id)), ...(group.tier ? [' · ', rankTag(group.tier(id))] : [])]));
+  line.append(...(task ? [t(`task.${task}`)] : [...(['module', 'ability'].includes(group.name) ? described : rich)(group.text(id))]));
   $('collection-detail').className = isClosed(shown, id) ? 'collection-detail locked' : 'collection-detail';
   $('collection-detail').dataset.rank = task ? 'common' : rankOf(group, id);
   $('collection-detail').replaceChildren(name, line, ...(!task && group.extra ? [group.extra(id)] : []));
+  linkTags($('collection-detail'));
 }
 
 function tile(id, i) {

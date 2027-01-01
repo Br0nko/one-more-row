@@ -1,33 +1,47 @@
-import { isHelper, slotsOf, slotted, tierOf } from '../core/effects.js';
+import { ABILITIES, isHelper, MODULES, slotsOf, slotted, tierOf } from '../core/effects.js';
 import {
   buyOffer, canSell, moveModule, reroll, rerollPrice, sellModule,
 } from '../core/run.js';
+import { shapeCells } from '../core/pieces.js';
 import { blockedReason, needsPiece, offerTier, priceOf, PRICES } from '../core/shop.js';
 import { deckStats } from './deck-stats.js';
-import { t } from './i18n.js';
-import { abilityTag, colorTag, moduleTags, pieceTags, rankTag, rich, shapeTag, styleTag, styleTags } from './rich.js';
+import { playDemo, stopDemo } from './demo-view.js';
+import { shortText, t } from './i18n.js';
+import { keywordsIn } from './keywords.js';
+import { abilityTag, colorTag, moduleTags, pieceTags, described, rankTag, rich, sentence, shapeTag, styleTag, styleTags, tierTag } from './rich.js';
 import { drawPiece } from './renderer.js';
 import { sound } from './sound.js';
 import { createIcon } from './sprites.js';
 import { restart } from './tally.js';
+import { explain } from './terms.js';
 
-// Shop mit vier Karten und einem eigenen Fenster für Module und Deck.
+// Shop mit vier kurzen Karten, einem Detailfenster je Karte und einem eigenen Fenster für Module und Deck.
 // Enthält keine Regeln: Ob etwas geht, sagt blockedReason().
 const $ = (id) => document.getElementById(id);
+const HOVER_DELAY = 120; // ms, damit auf dem Weg zum Verkaufen kein anderes Modul dazwischenkommt
 let picking = null; // Fenster: null = nur ansehen, sonst die Karte, für die ein Stein gewählt wird
 let selected = null; // Platz im Deck
 let view = 'modules'; // Reiter im Fenster: 'modules' | 'helpers' | 'deck' | 'stats'
 let module = null; // gewähltes Modul
 let drawn = null; // { deal, seed, coins, sold }: was zuletzt zu sehen war, damit sich nur Neues bewegt
 
-/** Schließt das Fenster mit Modulen und Deck. Gibt an, ob es offen war. */
-export function closeStock() {
-  const { open } = $('stock');
-  if (open) $('stock').close();
-  return open;
+function closeStock() {
+  $('stock').close();
 }
 
-function el(tag, className, ...children) {
+const WINDOWS = ['term', 'detail', 'stock']; // das oberste zuerst
+
+/** Das oberste offene Fenster oder null. */
+export const topWindow = () => WINDOWS.map($).find((node) => node.open) ?? null;
+
+export function closeWindows() {
+  for (const id of WINDOWS) $(id).close();
+}
+
+$('detail').addEventListener('close', stopDemo);
+$('detail-close').addEventListener('click', () => $('detail').close());
+
+export function el(tag, className, ...children) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   node.append(...children);
@@ -35,7 +49,7 @@ function el(tag, className, ...children) {
 }
 
 /** key hält den Fokus, wenn der Shop neu gezeichnet wird. */
-function button(key, label, onClick, { disabled = false, name = null, className = '' } = {}) {
+export function button(key, label, onClick, { disabled = false, name = null, className = '' } = {}) {
   const node = el('button', `btn ${className}`, label);
   node.type = 'button';
   node.dataset.key = key;
@@ -56,27 +70,101 @@ const pieceName = ({ shape, color, ability }) =>
 
 const price = (coins) => (coins === 0 ? t('free') : `${coins}\u00a0●`); // das Zeichen rutscht nie allein in die nächste Zeile
 
-/** Was auf einer Karte steht: Bild, Titel und Beschreibung. */
-function face(item) {
+/** Kleine Formen größer, damit man sie erkennt. */
+const isNarrow = () => matchMedia('(max-width: 640px), (max-height: 500px)').matches;
+const iconSize = () => (isNarrow() ? 32 : 64);
+const widthOf = (shape) => Math.max(...shapeCells(shape).map(([x]) => x)) + 1;
+const lootSize = ({ shape }) => (widthOf(shape) > 4 ? 8 : 12); // höchstens 48 breit
+function stoneSize({ shape }) {
+  const wide = widthOf(shape);
+  if (isNarrow()) return wide > 2 ? 12 : 20;
+  return 24;
+}
+
+/** Was auf einer Karte steht: Bild und Name mit kurzer Wirkung, bei Steinen nur Tags, sonst ein Satz (line). Alles Weitere zeigt das Detailfenster. small: Bild für die niedrigen Karten der Beute */
+export function face(item, small = false) {
   const { kind } = item;
   if (kind === 'module') {
-    return { picture: createIcon('module', item.id, 32), title: [t(`module.${item.id}`), ...moduleTags(item.id)], text: t(`module.${item.id}.text`), name: t(`module.${item.id}`) };
+    return { picture: createIcon('module', item.id, small ? 32 : iconSize()), title: [t(`module.${item.id}`)], text: shortText('module', item.id), name: t(`module.${item.id}`) };
   }
   if (kind === 'stone') {
     return {
-      picture: pieceCanvas(item, 12), title: [pieceTags(item, true)], name: pieceName(item),
-      text: t(item.ability ? `ability.${item.ability}.text` : 'noAbility'),
+      picture: pieceCanvas(item, small ? lootSize(item) : stoneSize(item)), title: [pieceTags(item)], name: pieceName(item),
     };
   }
   if (kind === 'ability') {
-    return { picture: createIcon('ability', item.ability, 32), title: [abilityTag(item.ability), ...styleTags(item.ability)], text: t(`ability.${item.ability}.text`), name: t(`ability.${item.ability}`) };
+    return { picture: createIcon('ability', item.ability, iconSize()), title: sentence('abilityText', abilityTag(item.ability)), line: true, name: t(`ability.${item.ability}`) };
   }
   if (kind === 'color') {
     const name = t(`color.${item.color}`);
-    return { picture: pieceCanvas({ shape: 'splinter', color: item.color, ability: null }, 32), title: [colorTag(item.color)], text: t('colorText'), name };
+    return { picture: pieceCanvas({ shape: 'splinter', color: item.color, ability: null }, iconSize()), title: sentence('colorText', colorTag(item.color)), line: true, name };
   }
-  const title = t(`${kind}Title`); // remove, copy
-  return { picture: createIcon('shop', kind, 32), title: [title], text: t(`${kind}Text`), name: title };
+  const title = t(`${kind}Text`); // remove, copy
+  return { picture: createIcon('shop', kind, iconSize()), title: [title], line: true, name: title };
+}
+
+/** Art der Karte mit Seltenheit, über dem Bild und im Detailfenster. */
+export function kindLabel(item) {
+  const rank = offerTier(item);
+  const label = item.kind === 'module' ? t(isHelper(item.id) ? 'shop.helper' : 'shop.module') : item.kind === 'stone' ? t('stone') : null;
+  return [createIcon('shop', item.kind, 16), label ? el('span', '', `${label} · `, rankTag(rank)) : el('span', rank ? 'rank' : '', t(`shop.${item.kind}`))];
+}
+
+/** Alles über eine Karte: Name mit Tags, volle Beschreibung, Schlüsselwörter und Beispiel. */
+function about(run, item) {
+  const { kind } = item;
+  const ability = kind === 'stone' || kind === 'ability' ? item.ability : null;
+  const slots = { used: slotted(run.modules).length, all: slotsOf(run.modules) };
+  const tags = [];
+  // Entfernen und Kopieren heißen schon im Kopf so, groß steht, was sie tun
+  let title = [t(`howto.shop.${kind}`)];
+  let text = t(`howto.shop.${kind}`);
+  if (kind === 'module') {
+    title = [t(`module.${item.id}`)];
+    text = t(`module.${item.id}.text`);
+    tags.push(...moduleTags(item.id));
+  } else if (kind === 'stone') {
+    title = [pieceTags(item)];
+    tags.push(shapeTag(item.shape), colorTag(item.color), ...(ability ? [abilityTag(ability)] : []));
+  }
+  else if (kind === 'ability') title = [abilityTag(ability)];
+  else if (kind === 'color') title = [colorTag(item.color)];
+  const full = ability ? t(`ability.${ability}.text`) : text;
+  if (ability) tags.push(...styleTags(ability));
+  const own = (ABILITIES[ability] ?? MODULES[item.id])?.style; // dieses Tag erklärt schon das Schlüsselwort
+  const words = keywordsIn(full, (key) => t(`key.${key}.find`), ability).filter((key) => key !== own);
+  const keys = [
+    ...tags.filter((node) => node !== ' ').map((node) => [node, explain(node.dataset.about, slots)]),
+    ...words.map((key) => [t(`key.${key}`), explain(`key:${key}`)]),
+  ];
+  // Bei Steinen sagen die Tags schon alles, jedes hat unten seine Zeile
+  return { title, lines: ['stone', 'remove', 'copy'].includes(kind) ? [] : ability ? [text, full] : [text], keys, demo: ability ?? item.id ?? (kind === 'stone' ? null : kind) };
+}
+
+/** Detailfenster. buy: { label, reason, run() } für Karten im Shop und in der Beute, null für Eigenes. */
+export function showDetail(run, item, buy = null) {
+  const { title, lines, keys, demo } = about(run, item);
+  $('detail').dataset.rank = offerTier(item) ?? 'common';
+  $('detail-kind').replaceChildren(...kindLabel(item));
+  $('detail-coins').textContent = run.coins;
+  const name = el('h2', '', ...title);
+  name.id = 'detail-name';
+  $('detail-text').replaceChildren(name, ...lines.map((line) => el('p', '', ...described(line))));
+  $('detail-keys').replaceChildren(...keys.map(([word, text]) => el('div', '', el('dt', '', word), el('dd', '', ...rich(text)))));
+  $('detail-still').hidden = demo !== null;
+  $('detail-still').replaceChildren(...(demo ? [] : [pieceCanvas(item, 32)]));
+  const apply = $('detail-buy');
+  apply.hidden = !buy;
+  apply.disabled = Boolean(buy?.reason);
+  apply.textContent = buy?.label ?? '';
+  apply.onclick = () => {
+    $('detail').close();
+    buy.run();
+  };
+  $('detail').showModal();
+  if (demo) playDemo(demo, (stage) => $('detail-demo').append(stage));
+  else if ($('detail').contains($('demo'))) $('demo').hidden = true;
+  sound.tap();
 }
 
 /** run: Zustand, change(run): neuen Zustand übernehmen und neu zeichnen lassen */
@@ -103,6 +191,14 @@ export function drawShop(run, change) {
     if (index !== null) $('stock-list').querySelector('button:enabled')?.focus({ preventScroll: true });
   };
 
+  /** Das Detailfenster einer Karte; gekauft wird dort wie auf der Karte. */
+  const openDetail = (i, buy) => {
+    const item = shop.offers[i];
+    const reason = blockedReason(run, item);
+    const label = reason ? t(reason === 'sold' ? 'sold' : `reason.${reason}`) : `${t(needsPiece(item) ? 'pickStone' : 'buy')} ${price(priceOf(run, item))}`;
+    showDetail(run, item, { label, reason, run: buy });
+  };
+
   const deal = [run.seed, run.stage, run.round, shop.rerolls].join();
   const fresh = drawn?.deal !== deal;
   const known = fresh ? [] : drawn.sold;
@@ -113,20 +209,22 @@ export function drawShop(run, change) {
 
   $('shop-coins').textContent = run.coins;
   $('shop-offers').replaceChildren(...shop.offers.map((item, i) => {
-    const { picture, title, text, name } = face(item);
+    const { picture, title, text, name, line } = face(item);
     const reason = blockedReason(run, item);
     const rank = offerTier(item);
-    const label = item.kind === 'module' ? t(isHelper(item.id) ? 'shop.helper' : 'shop.module') : item.kind === 'stone' ? t('stone') : null;
-    const kind = el('span', 'kind', createIcon('shop', item.kind, 16),
-      label ? el('span', '', `${label} · `, rankTag(rank)) : el('span', rank ? 'rank' : '', t(`shop.${item.kind}`)));
     // Karten für einen Stein im Deck öffnen erst die Auswahl, bezahlt wird dort
     const buy = () => (needsPiece(item) ? openStock(i) : act(buyOffer(run, i)));
+    // Die ganze Karte öffnet die Details, mit der Tastatur das Bild
+    const look = button(`look${i}`, picture, () => openDetail(i, buy), { className: 'picture', name: `${t('details')}: ${name}` });
     const card = el(
-      'li', `offer${item.sold ? ' sold' : ''}${item.sold && known[i] === false ? ' bought' : ''}`, kind, el('div', 'picture', picture), el('b', '', ...title), el('p', item.kind === 'stone' && !item.ability ? 'plain' : '', ...rich(text)),
+      'li', `offer${item.sold ? ' sold' : ''}${item.sold && known[i] === false ? ' bought' : ''}`, el('span', 'kind', ...kindLabel(item)), look, el('b', line ? 'line' : '', ...title), ...(text ? [el('p', '', ...described(text))] : []),
       button(`offer${i}`, item.sold ? t('sold') : price(priceOf(run, item)), buy, {
         disabled: reason !== null, className: 'price', name: `${t(`shop.${item.kind}`)}: ${name}, ${priceOf(run, item)} ${t('coins')}`,
       }),
     );
+    card.addEventListener('click', ({ target }) => {
+      if (!target.closest('button')) openDetail(i, buy);
+    });
     if (rank) card.dataset.rank = rank;
     card.style.setProperty('--i', i);
     if (reason && reason !== 'sold') card.append(el('small', '', t(`reason.${reason}`)));
@@ -166,7 +264,8 @@ function drawStock(run, act) {
   $('stock-coins').textContent = run.coins;
 
   $('stock').classList.toggle('picking', item !== null);
-  $('stock').classList.toggle('counting', view === 'stats');
+  $('stock').classList.toggle('plain', view === 'stats');
+  $('stock-piece').classList.toggle('low', view === 'deck');
   $('stock-piece').hidden = view === 'stats';
   $('stock-tabs').hidden = item !== null;
   $('stock-tabs').replaceChildren(...Object.entries(tabs).map(([id, { label, count, ids }]) => {
@@ -183,6 +282,7 @@ function drawStock(run, act) {
 
   const list = $('stock-list');
   const { scrollTop } = list; // bleibt beim Auswählen, Sortieren und Verkaufen stehen
+  list.onpointerleave = null;
   list.className = { deck: 'lab-deck', stats: 'deck-stats' }[view] ?? 'collection-list';
   if (view === 'deck') drawDeck(run, act, item);
   else if (view === 'stats') drawStats(run);
@@ -204,23 +304,57 @@ function drawStock(run, act) {
   };
 }
 
+/** Antippen oder Enter auf Gewähltem öffnet die Details, das Anspringen mit den Pfeiltasten wählt nur aus. */
+const opens = ({ detail, currentTarget }) => detail > 0 || currentTarget.getAttribute('aria-pressed') === 'true';
+
+/** Die Maus zeigt schon beim Darüberfahren. Nur echte Bewegung zählt, sonst überstimmt eine ruhende Maus die Pfeiltasten. */
+function onHover(node, show) {
+  node.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) show();
+  });
+}
+
+const markPressed = (node) => {
+  for (const other of $('stock-list').children) other.setAttribute('aria-pressed', other === node);
+};
+
 const focusStock = (key) => $('stock').querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true });
 
 function drawDeck(run, act, item) {
+  const showPiece = (i) => {
+    const piece = run.deck[i] ?? null;
+    $('stock-piece').replaceChildren(...(piece ? pieceDetail(piece, item) : [t('stockHint')]));
+  };
+  let hovered = null;
   $('stock-list').replaceChildren(...run.deck.map((piece, i) => {
-    const node = button(`deck${i}`, pieceCanvas(piece, 10), () => {
+    const node = button(`deck${i}`, pieceCanvas(piece, 10), (e) => {
+      const open = !item && opens(e);
       selected = i;
       drawStock(run, act);
       focusStock(`deck${i}`);
+      if (open) showDetail(run, { kind: 'stone', ...piece, id: undefined }); // id meint sonst ein Modul
     }, {
       name: `${i + 1}: ${pieceName(piece)}`,
       disabled: item !== null && blockedReason(run, item, piece) === 'same',
     });
     node.setAttribute('aria-pressed', i === selected);
+    onHover(node, () => {
+      if (hovered === i) return;
+      hovered = i;
+      // Beim Wählen für eine Karte gilt erst der Klick, sonst wechselt der Stein auf dem Weg zum Knopf
+      if (!item) {
+        selected = i;
+        markPressed(node);
+      }
+      showPiece(i);
+    });
     return node;
   }));
-  const piece = run.deck[selected] ?? null;
-  $('stock-piece').replaceChildren(...(piece ? pieceDetail(piece, item) : [t('stockHint')]));
+  $('stock-list').onpointerleave = () => {
+    hovered = null;
+    showPiece(selected);
+  };
+  showPiece(selected);
 }
 
 /** Was im Deck steckt, das Häufigste zuerst und hervorgehoben. */
@@ -237,21 +371,40 @@ function drawStats(run) {
 /** Module als Symbole in ihrer Reihenfolge, darunter das gewählte mit seinen Knöpfen. */
 function drawModules(run, act, ids) {
   if (!ids.includes(module)) module = ids[0] ?? null;
+  let hovered = null;
+  let timer = 0;
   $('stock-list').replaceChildren(...(ids.length ? ids.map((id) => {
-    const node = button(`module-${id}`, createIcon('module', id, 32), () => {
+    const node = button(`module-${id}`, createIcon('module', id, 32), (e) => {
+      const open = opens(e);
       module = id;
       drawStock(run, act);
       focusStock(`module-${id}`);
+      if (open) showDetail(run, { kind: 'module', id });
     }, { name: t(`module.${id}`), className: 'tile' });
     node.append(el('span', '', t(`module.${id}`)));
     node.dataset.rank = tierOf(id);
     node.setAttribute('aria-pressed', id === module);
+    onHover(node, () => {
+      if (hovered === id) return;
+      hovered = id;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!node.isConnected || module === id) return;
+        module = id;
+        markPressed(node);
+        $('stock-piece').replaceChildren(moduleDetail(run, act, id, ids));
+      }, HOVER_DELAY);
+    });
     return node;
   }) : [el('p', 'empty', t('modulesEmpty'))]));
+  $('stock-list').onpointerleave = () => {
+    hovered = null;
+    clearTimeout(timer);
+  };
   $('stock-piece').replaceChildren(...(module ? [moduleDetail(run, act, module, ids)] : []));
 }
 
-/** Beschreibung des gewählten Steins, beim Verändern mit Vorher und Nachher. */
+/** Der gewählte Stein nur mit Tags, die Effekte erklärt das Detailfenster. Beim Verändern mit Vorher und Nachher. */
 function pieceDetail(piece, item) {
   const picture = el('p', 'stock-picture', pieceCanvas(piece, 12));
   if (item?.kind === 'color' || item?.kind === 'ability') {
@@ -259,8 +412,7 @@ function pieceDetail(piece, item) {
     picture.append('→', pieceCanvas(after, 12));
     return [picture, el('div', '', pieceTags(after))];
   }
-  const text = piece.ability ? rich(t(`ability.${piece.ability}.text`)) : [t('noAbility')];
-  return [picture, el('div', '', pieceTags(piece), el('p', '', ...text))];
+  return [picture, pieceTags(piece)];
 }
 
 /** Das gewählte Modul mit Verkauf, bei wertenden Modulen auch zum Sortieren. */
@@ -278,5 +430,5 @@ function moduleDetail(run, act, id, ids) {
   actions.append(button('sell', sellable ? `${t('sell')}  +${price(PRICES.sell)}` : t('slotsInUse'), () => act(sellModule(run, i), sound.coin), {
     disabled: !sellable, name: `${name}: ${t('sell')}, ${PRICES.sell} ${t('coins')}`,
   }));
-  return el('div', 'owned', el('b', '', name, ...moduleTags(id)), el('p', '', ...rich(t(`module.${id}.text`)), ' · ', rankTag(tierOf(id))), actions);
+  return el('div', 'owned', el('b', '', name, ...moduleTags(id), ' ', tierTag(tierOf(id))), el('p', '', ...described(shortText('module', id))), actions);
 }

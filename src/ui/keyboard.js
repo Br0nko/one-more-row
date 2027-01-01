@@ -11,6 +11,7 @@ export function bindKeyboard({ isActive, onCommand, onMenu }) {
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') {
+      e.preventDefault(); // sonst schließt der Browser gleich noch das Fenster darunter
       if (!e.repeat) onMenu();
       return;
     }

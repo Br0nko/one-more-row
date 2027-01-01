@@ -27,7 +27,7 @@ import { createRenderer } from './renderer.js';
 import { loadRun, saveRun } from './save.js';
 import { drawMap, drawReward } from './screens.js';
 import { setSetting, settings } from './settings.js';
-import { closeStock, drawShop } from './shop.js';
+import { closeWindows, drawShop, topWindow } from './shop.js';
 import arcade from './songs/arcade.js';
 import boss from './songs/boss.js';
 import { sound } from './sound.js';
@@ -113,7 +113,7 @@ function show(next) {
   }
   cancelKey();
   hideInfo();
-  closeStock();
+  closeWindows();
   stopHowto();
   music.setSong((run ? roundInfo(run).boss : state?.boss) ? boss : arcade);
   // Im Run läuft die Musik ohne Unterbrechung weiter, auch in Karte und Shop
@@ -174,8 +174,6 @@ function updateShop(next) {
 
 /** Nimmt eine Karte der Beute und geht gleich weiter in den Shop. */
 function pickLoot(choice) {
-  // Wer die Animation davor wegtippt, soll nicht aus Versehen wählen
-  if (performance.now() < lootFrom) return;
   const next = takeLoot(run, choice);
   if (next === run) return;
   if (choice === 'coins') sound.coin();
@@ -311,7 +309,11 @@ function leaveEnd() {
 }
 
 function toggleMenu() {
-  if (closeStock()) return;
+  const open = topWindow();
+  if (open) {
+    open.close();
+    return;
+  }
   director.skip();
   if (screen === 'start' && running()) resume();
   else if (screen === 'end') leaveEnd();
@@ -402,6 +404,7 @@ $('howto-next').addEventListener('click', () => {
 $('stats-open').addEventListener('click', () => show('statistics'));
 $('stats-close').addEventListener('click', () => show('start'));
 $('collection-open').addEventListener('click', () => show('collection'));
+$('term-close').addEventListener('click', () => $('term').close());
 $('collection-close').addEventListener('click', () => show('start'));
 $('play').addEventListener('click', () => show('newrun'));
 $('newrun-start').addEventListener('click', newRun);
@@ -435,6 +438,7 @@ $('end-endless').addEventListener('click', () => {
   show('reward');
 });
 bindInfo($('hold'), () => pieceEntries(state?.held));
+bindInfo($('stone-info'), () => pieceEntries(state?.active?.piece));
 bindInfo($('next-canvas').parentElement, (x, y) => {
   const index = renderer.previewAt(x, y);
   return index === null ? null : pieceEntries(state.queue[index]);
@@ -444,6 +448,11 @@ bindInfo($('field'), (x, y) => {
   if (!cell || !state) return null;
   const onActive = state.active && activeCells(state.active).some((c) => String(c) === String(cell));
   return pieceEntries(onActive ? state.active.piece : state.board[cell[1]]?.[cell[0]]);
+});
+bindInfo($('modules-list'), (x, y) => {
+  const item = document.elementFromPoint(x, y)?.closest('#modules-list li');
+  // Vor den Modulen steht gegen Bosse dessen Eintrag
+  return item && state ? [moduleEntries(state).filter(({ boss }) => !boss)[[...item.parentElement.children].indexOf(item)]] : null;
 });
 $('modules-strip').addEventListener('click', (e) => {
   const box = e.currentTarget.getBoundingClientRect();
@@ -465,7 +474,7 @@ bindKeyboard({
   onMenu: toggleMenu,
 });
 bindMenuKeys({
-  getRoot: () => (screen === 'game' ? null : $('stock').open ? $('stock') : $(screen)),
+  getRoot: () => (screen === 'game' ? null : topWindow() ?? $(screen)),
   turnPage,
 });
 bindGestures($('field'), {
@@ -485,6 +494,11 @@ startAudio();
 const RUN_SCREENS = Object.values(PHASE_SCREEN);
 for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => trackTime(Boolean(run) && RUN_SCREENS.includes(screen)), true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveTime(); });
+
+// Wer die Animation vor der Beute wegtippt, soll dort nicht aus Versehen etwas nehmen oder öffnen
+$('loot-cards').addEventListener('click', (e) => {
+  if (performance.now() < lootFrom) e.stopPropagation();
+}, true);
 
 // Leiser Klick für Knöpfe ohne eigenen Klang; Shop und Beute haben welche
 window.addEventListener('click', (e) => {

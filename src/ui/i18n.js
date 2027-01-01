@@ -16,6 +16,9 @@ export const getLang = () => lang;
 export const t = (key, values = {}) =>
   (LANGS[lang][key] ?? key).replace(/\{(\w+)\}/g, (_, name) => values[name]);
 
+/** Kurze Wirkung für die Karten in Shop und Beute, kind: 'ability' | 'module'. Ohne eigene Fassung die volle. */
+export const shortText = (kind, id) => LANGS[lang][`${kind}.${id}.short`] ?? t(`${kind}.${id}.text`);
+
 /** Name mit Stufe („Die Mauer II“) und Beschreibung eines Bosses in dieser Stufe. */
 export const bossName = (id, level) => `${t(`boss.${id}`)} ${'I'.repeat(level)}`;
 export const bossText = (id, level) => t(`boss.${id}.text.${level}`);

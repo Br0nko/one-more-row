@@ -10,7 +10,7 @@ import { sceneFrames, setUp } from './demos.js';
 //
 // Bild: { view, run, ms, text?, station?, … }
 // view: 'rarity' (tier: hervorgehobene Stufe) | 'map' | 'board' (board: Bild aus sceneFrames) | 'coins' | 'loot' | 'shop'
-// pick: gewählte Karte, target: gewählter Stein im Deck, fresh: gerade veränderter Stein
+// details: Platz für das Detailfenster freihalten, look: Karte mit offenen Details, pick: gekaufte oder genommene Karte, target: gewählter Stein im Deck, fresh: gerade veränderter Stein
 // text: Schlüssel der Erklärung, station: Platz in STATIONS
 
 export const STATIONS = ['round1', 'shop', 'round2', 'shop', 'boss', 'loot'];
@@ -63,8 +63,9 @@ export function runFrames() {
   add(visitShop(run, 3, [stone('fork', 'green', 'crystal', crystal), module('tower'), stone('bar', 'pink', null, PRICES.plain), stone('square', 'red', 'bomb', bomb)]));
   add(playRound(run, 4, 'howto.run.boss'));
   const taken = takeLoot(run, 'module');
-  frames.push({ view: 'loot', run, station: 5, text: 'howto.run.loot', ms: READ });
-  frames.push({ view: 'loot', run, station: 5, text: 'howto.run.loot', pick: 1, ms: SHORT * 1.5 });
+  frames.push({ view: 'loot', details: true, run, station: 5, text: 'howto.run.loot', ms: READ });
+  frames.push({ view: 'loot', details: true, run, station: 5, text: 'howto.run.details', look: 1, ms: READ });
+  frames.push({ view: 'loot', details: true, run, station: 5, text: 'howto.run.details', pick: 1, ms: SHORT * 1.5 });
   frames.push({ view: 'map', run: leaveShop(taken), text: 'howto.run.next', ms: READ * 1.3 });
   return frames;
 }
@@ -100,6 +101,7 @@ export function shopFrames() {
     stone('stepUp', 'orange', 'battery', battery),
   ]);
   show('howto.shop.start', READ);
+  show('howto.shop.details', READ, { look: 1 });
   buy(0);
   buy(1);
   buy(2, 3);

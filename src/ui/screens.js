@@ -1,9 +1,8 @@
 import { LOOT, lootBlocked, lootLeft, REWARDS, roundInfo, stagesOf, targetsOf } from '../core/run.js';
-import { tierOf } from '../core/effects.js';
-import { pieceTier } from '../core/shop.js';
+import { offerTier } from '../core/shop.js';
 import { bossName, bossText, t } from './i18n.js';
-import { drawPiece } from './renderer.js';
-import { moduleTags, pieceTags, rich } from './rich.js';
+import { described, rich } from './rich.js';
+import { button, el, face, kindLabel, showDetail } from './shop.js';
 import { createGhost, createIcon } from './sprites.js';
 
 // Etappenansicht und Münzabrechnung zwischen den Runden.
@@ -35,21 +34,32 @@ export function drawMap(run) {
   $('map-coins').textContent = run.coins;
 }
 
-/** Bild, Name und Beschreibung einer Karte der Beute. */
-function lootCard({ module, stone }, choice) {
-  if (choice === 'module' && module) {
-    return [createIcon('module', module, 32), [t(`module.${module}`), ...moduleTags(module)], t(`module.${module}.text`)];
+/** Eine Karte der Beute, aufgebaut wie im Shop: Die Karte öffnet die Details, der Knopf nimmt sie. Münzen erklären sich selbst. */
+function lootCard(run, choice, pick) {
+  const { module, stone } = run.loot;
+  const item = { module: module && { kind: 'module', id: module }, stone: { ...stone, kind: 'stone', id: undefined } }[choice];
+  const reason = lootBlocked(run, choice);
+  const why = reason && t(`reason.${reason}`);
+  const card = el('div', `loot-card${reason ? ' blocked' : ''}`);
+  card.dataset.loot = choice;
+  card.style.setProperty('--i', LOOT.indexOf(choice));
+  if (item) {
+    const { picture, title, text, name } = face(item, true);
+    const open = () => showDetail(run, item, { label: why ?? t('take'), reason, run: () => pick(choice) });
+    card.dataset.rank = offerTier(item);
+    card.append(button(`look-${choice}`, picture, open, { className: 'picture', name: `${t('details')}: ${name}` }),
+      el('span', 'kind', ...kindLabel(item)), el('b', '', ...title), ...(text ? [el('p', '', ...described(text))] : []));
+    card.addEventListener('click', ({ target }) => {
+      if (!target.closest('button')) open();
+    });
+  } else {
+    card.append(el('i', '', choice === 'coins' ? '●' : ''), el('b', '', ...(choice === 'coins' ? rich(t('loot.coins', { n: REWARDS.loot })) : [t('loot.module')])));
   }
-  if (choice === 'stone') {
-    const canvas = document.createElement('canvas');
-    drawPiece(canvas, stone, 8);
-    return [canvas, [pieceTags(stone, true)], t(`ability.${stone.ability}.text`)];
-  }
-  const coin = document.createElement('i');
-  coin.textContent = '●';
-  return choice === 'coins'
-    ? [coin, rich(t('loot.coins', { n: REWARDS.loot })), '']
-    : [document.createElement('i'), [t('loot.module')], ''];
+  if (reason) card.append(el('small', '', why));
+  card.append(button(`take-${choice}`, t('take'), () => pick(choice), {
+    disabled: reason !== null, className: 'take', name: `${t('take')}: ${card.querySelector('b').textContent}`,
+  }));
+  return card;
 }
 
 function drawLoot(run, pick) {
@@ -57,30 +67,7 @@ function drawLoot(run, pick) {
   $('reward').classList.toggle('again', Boolean(run.loot?.taken));
   $('reward-next').hidden = Boolean(run.loot);
   $('loot').querySelector('h3').textContent = run.loot?.taken ? t('lootMore', { n: lootLeft(run) }) : t('loot');
-  $('loot-cards').replaceChildren(...(run.loot ? LOOT : []).map((choice) => {
-    const [picture, title, text] = lootCard(run.loot, choice);
-    const reason = lootBlocked(run, choice);
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'btn loot-card';
-    card.dataset.loot = choice;
-    card.style.setProperty('--i', LOOT.indexOf(choice));
-    if (choice === 'module' && run.loot.module) card.dataset.rank = tierOf(run.loot.module);
-    if (choice === 'stone') card.dataset.rank = pieceTier(run.loot.stone);
-    card.disabled = reason !== null;
-    const name = document.createElement('b');
-    name.append(...title);
-    const line = document.createElement('span');
-    line.append(...rich(text));
-    card.append(picture, name, line);
-    if (reason) {
-      const why = document.createElement('small');
-      why.textContent = t(`reason.${reason}`);
-      card.append(why);
-    }
-    card.addEventListener('click', () => pick(choice));
-    return card;
-  }));
+  $('loot-cards').replaceChildren(...(run.loot ? LOOT : []).map((choice) => lootCard(run, choice, pick)));
 }
 
 /** pick(choice): Karte der Beute gewählt */

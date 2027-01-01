@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#07060f">
-  <meta name="version" content="1.5.1">
+  <meta name="version" content="1.5.2">
   <title>One More Row</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%2307060f' d='M0 0h8v8H0z'/><path fill='%23ff4fa3' d='M1 5h6v2H1z'/><path fill='%233fe0e8' d='M1 2h2v2H1z'/></svg>">
   <link rel="preload" href="assets/fonts/PixelifySans.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=28437418">
+  <link rel="stylesheet" href="css/style.css?v=185716d6">
   <!-- Versionsnummern: node tools/version.mjs -->
   <script type="importmap">
   { "imports": {
@@ -27,13 +27,13 @@
     "./src/core/scoring.js": "./src/core/scoring.js?v=34f3dbcf",
     "./src/core/shop.js": "./src/core/shop.js?v=046433a5",
     "./src/core/unlocks.js": "./src/core/unlocks.js?v=d679bcf1",
-    "./src/lang/de.js": "./src/lang/de.js?v=702343ef",
-    "./src/lang/en.js": "./src/lang/en.js?v=7fa30738",
+    "./src/lang/de.js": "./src/lang/de.js?v=b211063b",
+    "./src/lang/en.js": "./src/lang/en.js?v=2bb3d61c",
     "./src/ui/audio.js": "./src/ui/audio.js?v=c4f7aab5",
     "./src/ui/awards.js": "./src/ui/awards.js?v=b1ada7b6",
     "./src/ui/backdrop.js": "./src/ui/backdrop.js?v=a015c2ac",
     "./src/ui/backup.js": "./src/ui/backup.js?v=52775449",
-    "./src/ui/collection.js": "./src/ui/collection.js?v=ec30ff2b",
+    "./src/ui/collection.js": "./src/ui/collection.js?v=4af736a4",
     "./src/ui/deck-stats.js": "./src/ui/deck-stats.js?v=5b4acc7d",
     "./src/ui/demo-view.js": "./src/ui/demo-view.js?v=b60df473",
     "./src/ui/demos.js": "./src/ui/demos.js?v=e42113df",
@@ -44,41 +44,43 @@
     "./src/ui/hints.js": "./src/ui/hints.js?v=0dc98776",
     "./src/ui/howto.js": "./src/ui/howto.js?v=cf82133f",
     "./src/ui/hud.js": "./src/ui/hud.js?v=47a70c7e",
-    "./src/ui/i18n.js": "./src/ui/i18n.js?v=709df3a2",
-    "./src/ui/info.js": "./src/ui/info.js?v=432ebc65",
+    "./src/ui/i18n.js": "./src/ui/i18n.js?v=d8876115",
+    "./src/ui/info.js": "./src/ui/info.js?v=30d2af67",
     "./src/ui/instruments.js": "./src/ui/instruments.js?v=e5740e90",
-    "./src/ui/keyboard.js": "./src/ui/keyboard.js?v=bc515aea",
+    "./src/ui/keyboard.js": "./src/ui/keyboard.js?v=9c07234a",
     "./src/ui/keymenu.js": "./src/ui/keymenu.js?v=d21fc195",
     "./src/ui/keys.js": "./src/ui/keys.js?v=0b01d7e4",
-    "./src/ui/lab.js": "./src/ui/lab.js?v=320c0bff",
+    "./src/ui/keywords.js": "./src/ui/keywords.js?v=3ca14119",
+    "./src/ui/lab.js": "./src/ui/lab.js?v=1a790ec8",
     "./src/ui/log.js": "./src/ui/log.js?v=cd6dfb57",
-    "./src/ui/main.js": "./src/ui/main.js?v=4867c673",
+    "./src/ui/main.js": "./src/ui/main.js?v=745d8714",
     "./src/ui/marks.js": "./src/ui/marks.js?v=a6b23f5f",
-    "./src/ui/menukeys.js": "./src/ui/menukeys.js?v=56b25a4d",
-    "./src/ui/modules.js": "./src/ui/modules.js?v=a05d83f1",
+    "./src/ui/menukeys.js": "./src/ui/menukeys.js?v=b4d8e6fe",
+    "./src/ui/modules.js": "./src/ui/modules.js?v=abad81f9",
     "./src/ui/motion.js": "./src/ui/motion.js?v=3d3c3d4b",
     "./src/ui/music.js": "./src/ui/music.js?v=94623f2b",
     "./src/ui/new-run.js": "./src/ui/new-run.js?v=4b500e35",
     "./src/ui/palette.js": "./src/ui/palette.js?v=57eda80e",
     "./src/ui/progress.js": "./src/ui/progress.js?v=be1694e2",
     "./src/ui/renderer.js": "./src/ui/renderer.js?v=d2c94f81",
-    "./src/ui/rich.js": "./src/ui/rich.js?v=2459f20c",
-    "./src/ui/run-demo.js": "./src/ui/run-demo.js?v=9e384be7",
-    "./src/ui/run-view.js": "./src/ui/run-view.js?v=da674a52",
+    "./src/ui/rich.js": "./src/ui/rich.js?v=13c2e4c4",
+    "./src/ui/run-demo.js": "./src/ui/run-demo.js?v=39283e6e",
+    "./src/ui/run-view.js": "./src/ui/run-view.js?v=e35cd7bd",
     "./src/ui/save.js": "./src/ui/save.js?v=cb6b08a9",
-    "./src/ui/screens.js": "./src/ui/screens.js?v=555251a9",
+    "./src/ui/screens.js": "./src/ui/screens.js?v=1261a438",
     "./src/ui/sequencer.js": "./src/ui/sequencer.js?v=9301d3e1",
     "./src/ui/settings.js": "./src/ui/settings.js?v=9dd13d9e",
-    "./src/ui/shop.js": "./src/ui/shop.js?v=6abaded2",
+    "./src/ui/shop.js": "./src/ui/shop.js?v=1e8e89da",
     "./src/ui/songs/arcade.js": "./src/ui/songs/arcade.js?v=237d4933",
     "./src/ui/songs/boss.js": "./src/ui/songs/boss.js?v=bc8ab8d8",
     "./src/ui/sound.js": "./src/ui/sound.js?v=2b3f7cba",
     "./src/ui/sprites.js": "./src/ui/sprites.js?v=9dd40f96",
     "./src/ui/stats-view.js": "./src/ui/stats-view.js?v=1ad15da2",
     "./src/ui/stats.js": "./src/ui/stats.js?v=9b3f0376",
-    "./src/ui/stone.js": "./src/ui/stone.js?v=c4f89ab7",
+    "./src/ui/stone.js": "./src/ui/stone.js?v=3a306efe",
     "./src/ui/symbols.js": "./src/ui/symbols.js?v=040f98a7",
     "./src/ui/tally.js": "./src/ui/tally.js?v=775af06b",
+    "./src/ui/terms.js": "./src/ui/terms.js?v=2322c963",
     "./src/ui/timeline.js": "./src/ui/timeline.js?v=e445264a",
     "./src/ui/toasts.js": "./src/ui/toasts.js?v=0e46e5e6",
     "./src/ui/touch.js": "./src/ui/touch.js?v=41192a77"
@@ -301,6 +303,11 @@
       </div>
     </div>
   </section>
+  <dialog id="term" class="card term" aria-labelledby="term-name">
+    <h2 id="term-name"></h2>
+    <p id="term-text"></p>
+    <button id="term-close" class="btn" type="button" data-i18n="back" autofocus></button>
+  </dialog>
 
   <section id="lab" class="screen" aria-labelledby="lab-title" hidden>
     <div class="card lab">
@@ -389,6 +396,21 @@
     </dialog>
   </section>
 
+  <!-- Details zu einer Karte, aus Shop und Beute -->
+  <dialog id="detail" class="card shop detail" aria-labelledby="detail-name">
+    <header>
+      <p id="detail-kind" class="kind"></p>
+      <p class="purse"><span data-i18n="coins"></span> <b id="detail-coins"></b></p>
+    </header>
+    <div id="detail-text" class="detail-text"></div>
+    <div id="detail-demo" class="detail-demo"><div id="detail-still" class="detail-still" hidden></div></div>
+    <dl id="detail-keys" class="detail-keys"></dl>
+    <div class="pair">
+      <button id="detail-close" class="btn" type="button" data-i18n="back" autofocus></button>
+      <button id="detail-buy" class="btn btn-main" type="button"></button>
+    </div>
+  </dialog>
+
   <section id="end" class="screen screen-over" role="dialog" aria-labelledby="end-title" hidden>
     <div class="card">
       <h2 id="end-title"></h2>
@@ -413,6 +435,6 @@
   <div id="toasts" class="toasts" aria-live="polite"></div>
   <div id="info" class="info" role="status" hidden></div>
 
-  <script type="module" src="src/ui/main.js?v=4867c673"></script>
+  <script type="module" src="src/ui/main.js?v=745d8714"></script>
 </body>
 </html>
